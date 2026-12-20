@@ -28,6 +28,10 @@ READING_OPTIONS = {
 }
 COOKIE_MAX_AGE = 60 * 60 * 24 * 365
 
+# Library tabs: Instapaper folder id -> tab label. In Instapaper, finishing an
+# article means archiving it, so "Archive" is also where read articles live.
+FOLDERS = {"unread": "Unread", "archive": "Archive"}
+
 # How many unread bookmarks to look through when finding the next article.
 NEXT_LOOKUP_LIMIT = 500
 
@@ -93,8 +97,9 @@ def create_app() -> Flask:
         return max(0.0, min(1.0, progress))
 
     @app.template_global("read_url")
-    def _read_url(b: dict) -> str:
+    def _read_url(b: dict, folder: str = "unread") -> str:
         """Reader link for a bookmark, carrying what the reader page shows."""
+        extra = {"f": folder} if folder != "unread" else {}
         return url_for(
             "read",
             bookmark_id=b.get("bookmark_id"),
@@ -103,7 +108,20 @@ def create_app() -> Flask:
             saved=b.get("time") or "",
             p=b.get("progress") or "",
             pt=b.get("progress_timestamp") or "",
+            **extra,
         )
+
+    def _folder_arg(value: str | None) -> str:
+        return value if value in FOLDERS else "unread"
+
+    @app.template_global("library_url")
+    def _library_url(folder: str = "unread", page: int = 1) -> str:
+        args = {}
+        if folder != "unread":
+            args["folder"] = folder
+        if page > 1:
+            args["page"] = page
+        return url_for("articles", **args)
 
     @app.template_filter("progress_label")
     def _progress_label(progress) -> str:
@@ -182,6 +200,7 @@ def create_app() -> Flask:
         if maybe_redirect is not None:
             return maybe_redirect
 
+        folder = _folder_arg(request.args.get("folder"))
         try:
             page = int(request.args.get("page", "1"))
         except ValueError:
@@ -196,7 +215,7 @@ def create_app() -> Flask:
         assert creds is not None
         client = _get_client()
         try:
-            data = client.list_bookmarks(creds, folder_id="unread", limit=limit)
+            data = client.list_bookmarks(creds, folder_id=folder, limit=limit)
         except InstapaperError as exc:
             flash(str(exc))
             data = {"user": None, "bookmarks": []}
@@ -212,6 +231,8 @@ def create_app() -> Flask:
         has_prev = page > 1
         return render_template(
             "articles.html",
+            folder=folder,
+            folders=FOLDERS,
             bookmarks=bookmarks,
             user=user,
             page=page,
@@ -235,6 +256,7 @@ def create_app() -> Flask:
             return redirect(url_for("articles"))
 
         title = request.args.get("title") or ""
+        folder = _folder_arg(request.args.get("f"))
         reading_mode = session.get("reading_mode", "paged")
 
         raw_source = request.args.get("source") or ""
@@ -260,6 +282,7 @@ def create_app() -> Flask:
             article_meta=article_meta,
             progress=progress,
             progress_ts=progress_ts,
+            folder=folder,
         )
 
     @app.route("/read/<int:bookmark_id>/progress", methods=["POST"])
@@ -357,7 +380,13 @@ def create_app() -> Flask:
             flash("Moved back to Unread.")
         except InstapaperError as exc:
             flash(str(exc))
-        return redirect(url_for("articles"))
+        # From the Archive tab, stay on it (same page); otherwise go to Unread.
+        back = _folder_arg(request.form.get("back"))
+        try:
+            page = max(1, int(request.form.get("page") or 1))
+        except ValueError:
+            page = 1
+        return redirect(_library_url(back, page if back != "unread" else 1))
 
     @app.route("/logout", methods=["GET"])
     def logout():

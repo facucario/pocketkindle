@@ -13,7 +13,7 @@
   #}
   <div class="pk-chrome" id="pk-chrome">
     <header class="bar" id="pk-bar">
-      <a class="btn btn-small" href="{{ url_for('articles') }}">← Library</a>
+      <a class="btn btn-small" href="{{ library_url(folder) }}">← Library</a>
       <span class="pk-bar-title">{{ article_title }}</span>
       <button type="button" class="btn btn-small btn-icon" id="pk-aa" aria-label="Reading settings" aria-expanded="false">Aa</button>
     </header>
@@ -68,17 +68,25 @@
       {{ article_html|safe }}
       <div class="finish" id="pk-finish">
         <p class="finish-title">End of article</p>
-        <form method="post" action="{{ url_for('archive', bookmark_id=bookmark_id) }}">
-          <input type="hidden" name="title" value="{{ article_title }}">
-          <input type="hidden" name="then" value="next">
-          <button type="submit" class="btn btn-primary btn-block">Archive &amp; next article</button>
-        </form>
-        <form method="post" action="{{ url_for('archive', bookmark_id=bookmark_id) }}">
-          <input type="hidden" name="title" value="{{ article_title }}">
-          <input type="hidden" name="then" value="library">
-          <button type="submit" class="btn btn-block">Archive &amp; back to library</button>
-        </form>
-        <a class="btn btn-block" href="{{ url_for('next_article', bookmark_id=bookmark_id) }}">Next article, keep this one</a>
+        {% if folder == 'archive' %}
+          <a class="btn btn-primary btn-block" href="{{ library_url('archive') }}">Back to Archive</a>
+          <form method="post" action="{{ url_for('unarchive', bookmark_id=bookmark_id) }}">
+            <input type="hidden" name="back" value="archive">
+            <button type="submit" class="btn btn-block">Move back to Unread</button>
+          </form>
+        {% else %}
+          <form method="post" action="{{ url_for('archive', bookmark_id=bookmark_id) }}">
+            <input type="hidden" name="title" value="{{ article_title }}">
+            <input type="hidden" name="then" value="next">
+            <button type="submit" class="btn btn-primary btn-block">Archive &amp; next article</button>
+          </form>
+          <form method="post" action="{{ url_for('archive', bookmark_id=bookmark_id) }}">
+            <input type="hidden" name="title" value="{{ article_title }}">
+            <input type="hidden" name="then" value="library">
+            <button type="submit" class="btn btn-block">Archive &amp; back to library</button>
+          </form>
+          <a class="btn btn-block" href="{{ url_for('next_article', bookmark_id=bookmark_id) }}">Next article, keep this one</a>
+        {% endif %}
       </div>
       <div class="pk-end" id="pk-end"></div>
     </article>

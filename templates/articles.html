@@ -1,10 +1,15 @@
 {% extends "base.html" %}
 
-{% block title %}PocketKindle – Library{% endblock %}
+{% block title %}PocketKindle – {{ folders[folder] }}{% endblock %}
 
 {% block content %}
   <div class="section-head">
-    <h2 class="section-title">Unread</h2>
+    <nav class="tabs" aria-label="Library">
+      {% for key, label in folders.items() %}
+        <a class="tab{% if key == folder %} is-on{% endif %}" href="{{ library_url(key) }}"
+           {% if key == folder %}aria-current="page"{% endif %}>{{ label }}</a>
+      {% endfor %}
+    </nav>
     {% if has_prev or has_next %}
       <span class="section-note">Page {{ page }}</span>
     {% endif %}
@@ -13,9 +18,13 @@
   {% if bookmarks %}
     <ul class="list">
       {% for b in bookmarks %}
-        {% set meta = [b.url|domain, b.time|saved_date, b.progress|progress_label]|select|join(' · ') %}
+        {% if folder == 'archive' %}
+          {% set meta = [b.url|domain, b.time|saved_date]|select|join(' · ') %}
+        {% else %}
+          {% set meta = [b.url|domain, b.time|saved_date, b.progress|progress_label]|select|join(' · ') %}
+        {% endif %}
         <li class="item">
-          <a class="item-link" href="{{ read_url(b) }}">
+          <a class="item-link" href="{{ read_url(b, folder) }}">
             <span class="item-title">{{ b.title or "(Untitled)" }}</span>
             {% if meta %}
               <span class="item-meta">{{ meta }}</span>
@@ -24,10 +33,18 @@
               <span class="item-desc">{{ b.description|excerpt }}</span>
             {% endif %}
           </a>
-          <form method="post" action="{{ url_for('archive', bookmark_id=b.bookmark_id) }}" class="item-action">
-            <input type="hidden" name="title" value="{{ b.title }}">
-            <button type="submit" class="btn btn-small">Archive</button>
-          </form>
+          {% if folder == 'archive' %}
+            <form method="post" action="{{ url_for('unarchive', bookmark_id=b.bookmark_id) }}" class="item-action">
+              <input type="hidden" name="back" value="archive">
+              <input type="hidden" name="page" value="{{ page }}">
+              <button type="submit" class="btn btn-small">Move to Unread</button>
+            </form>
+          {% else %}
+            <form method="post" action="{{ url_for('archive', bookmark_id=b.bookmark_id) }}" class="item-action">
+              <input type="hidden" name="title" value="{{ b.title }}">
+              <button type="submit" class="btn btn-small">Archive</button>
+            </form>
+          {% endif %}
         </li>
       {% endfor %}
     </ul>
@@ -35,18 +52,20 @@
     {% if has_prev or has_next %}
       <nav class="pager">
         {% if has_prev %}
-          <a class="btn" href="{{ url_for('articles', page=page-1) }}">← Newer</a>
+          <a class="btn" href="{{ library_url(folder, page - 1) }}">← Newer</a>
         {% else %}
           <span class="btn btn-disabled">← Newer</span>
         {% endif %}
         <span class="pager-info">Page {{ page }}</span>
         {% if has_next %}
-          <a class="btn" href="{{ url_for('articles', page=page+1) }}">Older →</a>
+          <a class="btn" href="{{ library_url(folder, page + 1) }}">Older →</a>
         {% else %}
           <span class="btn btn-disabled">Older →</span>
         {% endif %}
       </nav>
     {% endif %}
+  {% elif folder == 'archive' %}
+    <p class="empty">Nothing archived yet. Articles you finish and archive will show up here.</p>
   {% else %}
     <p class="empty">No unread articles. Save something to Instapaper and it will show up here.</p>
   {% endif %}

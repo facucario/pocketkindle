@@ -163,9 +163,44 @@ h1, h2, h3 {
 
 .section-head {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   justify-content: space-between;
-  margin-bottom: 0.2rem;
+  margin-bottom: 0.4rem;
+}
+
+/* Library tabs (Unread / Archive): joined buttons, the current one filled. */
+.tabs {
+  display: flex;
+}
+
+.tab {
+  display: block;
+  box-sizing: border-box;
+  height: 2.2rem;
+  line-height: 2rem;
+  padding: 0 1rem;
+  margin-left: -1px;
+  font-size: 0.95rem;
+  font-weight: bold;
+  text-decoration: none;
+  white-space: nowrap;
+  color: #111111;
+  background: #ffffff;
+  border: 1px solid #111111;
+}
+
+.tab:first-child {
+  margin-left: 0;
+  border-radius: 0.3rem 0 0 0.3rem;
+}
+
+.tab:last-child {
+  border-radius: 0 0.3rem 0.3rem 0;
+}
+
+.tab.is-on {
+  background: #111111;
+  color: #ffffff;
 }
 
 .section-title {
@@ -892,4 +927,16 @@ input[type="password"] {
 
 .rs-theme-dark .seg-value {
   border-color: #eeeeee;
+}
+
+/* Library tabs, dark theme. */
+.rs-theme-dark .tab {
+  color: #eeeeee;
+  background: #000000;
+  border-color: #eeeeee;
+}
+
+.rs-theme-dark .tab.is-on {
+  background: #eeeeee;
+  color: #000000;
 }
