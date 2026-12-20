@@ -3,42 +3,111 @@
 {% block title %}PocketKindle – Settings{% endblock %}
 
 {% block content %}
-  <h2>Reading settings</h2>
   <form method="post">
-    <div class="label">
-      <span>Font size</span>
-      <label>
-        <input type="radio" name="font_size" value="small" {% if current_font == 'small' %}checked{% endif %}>
-        Small
-      </label>
-      <label>
-        <input type="radio" name="font_size" value="medium" {% if current_font == 'medium' %}checked{% endif %}>
-        Medium
-      </label>
-      <label>
-        <input type="radio" name="font_size" value="large" {% if current_font == 'large' %}checked{% endif %}>
-        Large
-      </label>
-    </div>
+    <section class="panel">
+      <h2 class="panel-title">Text size</h2>
+      <div class="sizes">
+        {% for size in font_sizes %}
+          <label class="choice" title="Size {{ loop.index }}">
+            <input type="radio" name="font_level" value="{{ loop.index0 }}" {% if loop.index0 == font_level %}checked{% endif %}>
+            {# Previews grow from small to large but are scaled down so all ten fit in one row. #}
+            <span class="choice-box" style="font-size: {{ '%.2f'|format(0.7 + 0.07 * loop.index0) }}em">Aa</span>
+          </label>
+        {% endfor %}
+      </div>
+    </section>
 
-    <div class="label">
-      <span>Reading mode</span>
-      <label>
-        <input type="radio" name="reading_mode" value="scroll" {% if reading_mode == 'scroll' %}checked{% endif %}>
-        Scroll (one long page)
-      </label>
-      <label>
+    <section class="panel">
+      <h2 class="panel-title">Page style</h2>
+
+      <div class="panel-group">
+        <p class="panel-sub">Theme</p>
+        <div class="tiles">
+          {% for value, label in [('light', 'Light'), ('dark', 'Dark')] %}
+            <label class="choice">
+              <input type="radio" name="theme" value="{{ value }}" {% if reading_options.theme == value %}checked{% endif %}>
+              <span class="choice-box">
+                {{ label }}
+                <span class="theme-demo theme-demo-{{ value }}">Aa</span>
+              </span>
+            </label>
+          {% endfor %}
+        </div>
+      </div>
+
+      <div class="panel-group">
+        <p class="panel-sub">Typeface</p>
+        <div class="tiles">
+          {% for value, label, font in [('sans', 'Sans-serif', '-apple-system, Helvetica, Arial, sans-serif'), ('serif', 'Serif', 'Georgia, serif')] %}
+            <label class="choice">
+              <input type="radio" name="family" value="{{ value }}" {% if reading_options.family == value %}checked{% endif %}>
+              <span class="choice-box" style="font-family: {{ font }}">{{ label }}</span>
+            </label>
+          {% endfor %}
+        </div>
+      </div>
+
+      <div class="panel-group">
+        <p class="panel-sub">Line spacing</p>
+        <div class="tiles">
+          {% for value, label, gap in [('compact', 'Compact', 3), ('normal', 'Normal', 5), ('relaxed', 'Relaxed', 8)] %}
+            <label class="choice">
+              <input type="radio" name="spacing" value="{{ value }}" {% if reading_options.spacing == value %}checked{% endif %}>
+              <span class="choice-box">
+                {{ label }}
+                <span class="demo-lines">{% for _ in range(3) %}<i style="margin-bottom: {{ gap }}px"></i>{% endfor %}</span>
+              </span>
+            </label>
+          {% endfor %}
+        </div>
+      </div>
+
+      <div class="panel-group">
+        <p class="panel-sub">Margins</p>
+        <div class="tiles">
+          {% for value, label, width in [('narrow', 'Narrow', 3.2), ('normal', 'Normal', 2.6), ('wide', 'Wide', 1.8)] %}
+            <label class="choice">
+              <input type="radio" name="margin" value="{{ value }}" {% if reading_options.margin == value %}checked{% endif %}>
+              <span class="choice-box">
+                {{ label }}
+                <span class="demo-lines" style="width: {{ width }}rem">{% for _ in range(3) %}<i style="margin-bottom: 4px"></i>{% endfor %}</span>
+              </span>
+            </label>
+          {% endfor %}
+        </div>
+      </div>
+    </section>
+
+    <section class="panel">
+      <h2 class="panel-title">Reading mode</h2>
+      <label class="choice">
         <input type="radio" name="reading_mode" value="paged" {% if reading_mode == 'paged' %}checked{% endif %}>
-        Paged
+        <span class="choice-box">
+          <span class="choice-title">Pages</span>
+          <span class="choice-desc">Tap the left side to go back, the right to go forward, and the top or centre for the toolbar.</span>
+        </span>
       </label>
-    </div>
+      <label class="choice">
+        <input type="radio" name="reading_mode" value="scroll" {% if reading_mode == 'scroll' %}checked{% endif %}>
+        <span class="choice-box">
+          <span class="choice-title">Scroll</span>
+          <span class="choice-desc">The whole article on one long page.</span>
+        </span>
+      </label>
+    </section>
 
-    <div class="label">
-      <span>Lines per page (for paged mode)</span>
-      <input type="number" name="lines_per_page" min="3" max="100" value="{{ lines_per_page or 10 }}">
-    </div>
-
-    <button type="submit" class="button">Save</button>
+    <button type="submit" class="btn btn-primary btn-block">Save settings</button>
   </form>
-{% endblock %}
 
+  <p class="hint">While reading, tap the top or centre of the page and then Aa to change these without leaving the article.</p>
+
+  <section class="panel" style="margin-top: 2rem">
+    <h2 class="panel-title">Account</h2>
+    <div class="account">
+      <span class="account-name muted">
+        {% if session.get('instapaper_username') %}Signed in as {{ session.get('instapaper_username') }}{% else %}Signed in{% endif %}
+      </span>
+      <a class="btn btn-small" href="{{ url_for('logout') }}">Sign out</a>
+    </div>
+  </section>
+{% endblock %}

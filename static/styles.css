@@ -1,93 +1,234 @@
+/*
+ * PocketKindle styles.
+ *
+ * Built for e-ink: black on white, grey only for secondary text, no shadows
+ * or animations, and big tap targets. Avoids newer CSS (variables, flex gap)
+ * so the Kindle's browser renders it the same as a desktop one.
+ */
+
+/* ---------- Base ---------- */
+
 .page {
   margin: 0;
   padding: 0;
   background: #ffffff;
   color: #111111;
-  font-family: sans-serif;
+  font-family: -apple-system, "Helvetica Neue", Helvetica, Arial, sans-serif;
+  -webkit-text-size-adjust: 100%;
 }
 
 .main {
   max-width: 40rem;
-  margin: 1.5rem auto;
-  padding: 0 1rem;
+  margin: 0 auto;
+  padding: 0.5rem 1rem 1.5rem;
 }
 
-.header {
-  margin-bottom: 1rem;
+a {
+  color: #111111;
 }
 
-.title {
-  font-size: 1.8rem;
-  margin-bottom: 0.3rem;
+h1, h2, h3 {
+  font-family: Georgia, "Times New Roman", serif;
 }
 
-.title a {
-  color: #000000;
-  text-decoration: none;
-}
-
-.subtitle {
-  margin-top: 0;
-  margin-bottom: 1.2rem;
-}
-
-.article-meta {
-  margin-top: 0;
-  margin-bottom: 1rem;
-  font-size: 0.85rem;
+.muted {
   color: #555555;
-}
-
-.form {
-  display: block;
-}
-
-.label {
-  display: block;
-  margin-bottom: 0.8rem;
-}
-
-.label span {
-  display: block;
-  margin-bottom: 0.2rem;
-}
-
-input[type="text"],
-input[type="password"] {
-  width: 100%;
-  padding: 0.4rem;
-  font-size: 1rem;
-  box-sizing: border-box;
-}
-
-select {
-  width: 100%;
-  padding: 0.4rem;
-  font-size: 1rem;
-  box-sizing: border-box;
-}
-
-.button {
-  display: inline-block;
-  margin-top: 0.6rem;
-  padding: 0.5rem 1.2rem;
-  font-size: 1rem;
-  background: #111111;
-  color: #ffffff;
-  border: none;
-}
-
-.flash {
-  background: #fce4e4;
-  color: #7d1111;
-  padding: 0.6rem;
-  margin-bottom: 1rem;
 }
 
 .hint {
   margin-top: 1.2rem;
   font-size: 0.85rem;
-  color: #444444;
+  line-height: 1.4;
+  color: #555555;
+}
+
+/* ---------- Top bar (library, settings, login, reader) ---------- */
+
+.bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 2.4rem;
+  padding-bottom: 0.5rem;
+  margin-bottom: 1rem;
+  border-bottom: 2px solid #111111;
+}
+
+.brand {
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 1.35rem;
+  font-weight: bold;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.bar-actions {
+  white-space: nowrap;
+  line-height: 0;
+}
+
+.bar-actions .btn {
+  margin-left: 0.4rem;
+}
+
+/* ---------- Buttons ---------- */
+
+.btn {
+  display: inline-block;
+  vertical-align: top;
+  box-sizing: border-box;
+  height: 2.4rem;
+  line-height: 2.2rem;
+  margin: 0;
+  padding: 0 0.9rem;
+  font-family: inherit;
+  font-size: 0.95rem;
+  text-align: center;
+  text-decoration: none;
+  white-space: nowrap;
+  background: #ffffff;
+  color: #111111;
+  border: 1px solid #111111;
+  border-radius: 0.3rem;
+  cursor: pointer;
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.btn-primary {
+  background: #111111;
+  color: #ffffff;
+}
+
+.btn-block {
+  display: block;
+  width: 100%;
+}
+
+.btn-small {
+  height: 2.1rem;
+  line-height: 1.9rem;
+  padding: 0 0.7rem;
+  font-size: 0.85rem;
+}
+
+/* Square A- / A+ buttons in the reader. */
+.btn-icon {
+  width: 2.8rem;
+  padding: 0;
+  font-family: Georgia, "Times New Roman", serif;
+}
+
+.btn-icon-big {
+  font-size: 1.25rem;
+}
+
+/* Destructive actions. E-ink has no colour, so they're marked by weight:
+   bold text and a thick border; armed (waiting for the second tap) they
+   turn solid. */
+.btn-danger {
+  font-weight: bold;
+  border-width: 2px;
+  line-height: 2rem;
+}
+
+.btn-small.btn-danger {
+  line-height: 1.7rem;
+}
+
+.btn-danger.is-armed {
+  background: #111111;
+  color: #ffffff;
+}
+
+.btn[disabled],
+.btn-disabled {
+  color: #aaaaaa;
+  border-color: #aaaaaa;
+  cursor: default;
+}
+
+/* ---------- Messages ---------- */
+
+.flash {
+  margin-bottom: 1rem;
+  padding: 0.6rem 0.8rem;
+  border: 1px solid #111111;
+  border-left-width: 5px;
+}
+
+.flash p {
+  margin: 0;
+}
+
+.flash-undo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.flash-undo p {
+  min-width: 0;
+  margin-right: 0.8rem;
+}
+
+.flash-undo form {
+  flex: 0 0 auto;
+  margin: 0;
+}
+
+/* ---------- Library list ---------- */
+
+.section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 0.4rem;
+}
+
+/* Library tabs (Unread / Archive): joined buttons, the current one filled. */
+.tabs {
+  display: flex;
+}
+
+.tab {
+  display: block;
+  box-sizing: border-box;
+  height: 2.2rem;
+  line-height: 2rem;
+  padding: 0 1rem;
+  margin-left: -1px;
+  font-size: 0.95rem;
+  font-weight: bold;
+  text-decoration: none;
+  white-space: nowrap;
+  color: #111111;
+  background: #ffffff;
+  border: 1px solid #111111;
+}
+
+.tab:first-child {
+  margin-left: 0;
+  border-radius: 0.3rem 0 0 0.3rem;
+}
+
+.tab:last-child {
+  border-radius: 0 0.3rem 0.3rem 0;
+}
+
+.tab.is-on {
+  background: #111111;
+  color: #ffffff;
+}
+
+.section-title {
+  margin: 0;
+  font-size: 1.15rem;
+}
+
+.section-note {
+  font-size: 0.85rem;
+  color: #555555;
 }
 
 .list {
@@ -97,64 +238,283 @@ select {
 }
 
 .item {
-  padding: 0.8rem 0;
-  border-bottom: 1px solid #dddddd;
-}
-
-.item-row {
   display: flex;
   align-items: flex-start;
-  gap: 0.5rem;
+  padding: 0.9rem 0;
+  border-bottom: 1px solid #cccccc;
 }
 
-.item-main {
+.item-link {
+  display: block;
   flex: 1 1 auto;
   min-width: 0;
-}
-
-.item-action {
-  flex: 0 0 auto;
+  margin-right: 0.8rem;
+  text-decoration: none;
 }
 
 .item-title {
   display: block;
-  font-size: 1.05rem;
-  margin-bottom: 0.2rem;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 1.1rem;
+  font-weight: bold;
+  line-height: 1.3;
 }
 
 .item-meta {
+  display: block;
+  margin-top: 0.25rem;
   font-size: 0.8rem;
   color: #555555;
-  margin-bottom: 0.4rem;
   word-wrap: break-word;
 }
 
-.button-small {
-  padding: 0.3rem 0.7rem;
+.item-desc {
+  display: block;
+  margin-top: 0.3rem;
   font-size: 0.9rem;
+  line-height: 1.4;
+  color: #333333;
 }
 
-.nav {
+.item-action {
+  flex: 0 0 auto;
+  margin: 0;
+}
+
+/* Archive tab: Move to Unread above Delete, same width. */
+.item-actions form {
+  margin: 0;
+}
+
+.item-actions .btn {
+  display: block;
+  width: 100%;
+}
+
+.item-actions form + form {
+  margin-top: 0.4rem;
+}
+
+.empty {
+  padding: 2rem 0;
+  text-align: center;
+  color: #555555;
+}
+
+/* ---------- Pager (library pages) ---------- */
+
+.pager {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 1.2rem;
+}
+
+.pager-idle {
+  display: none;
+}
+
+.pager-info {
+  font-size: 0.85rem;
+  color: #555555;
+}
+
+/* ---------- Forms: settings and login ---------- */
+
+.panel {
+  margin-bottom: 1.4rem;
+}
+
+.panel-title {
+  margin: 0 0 0.6rem;
+  font-size: 1.1rem;
+}
+
+.field {
+  display: block;
+  margin-bottom: 1rem;
+}
+
+.field-label {
+  display: block;
+  margin-bottom: 0.3rem;
+  font-size: 0.9rem;
+  font-weight: bold;
+}
+
+input[type="text"],
+input[type="password"] {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  height: 2.6rem;
+  padding: 0 0.6rem;
+  font-size: 1rem;
+  font-family: inherit;
+  color: #111111;
+  background: #ffffff;
+  border: 1px solid #111111;
+  border-radius: 0.3rem;
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+/* Radio options drawn as bordered rows / tiles; the real input is hidden. */
+.choice {
+  position: relative;
+  display: block;
+  margin-bottom: 0.5rem;
+  cursor: pointer;
+}
+
+.choice input {
+  position: absolute;
+  opacity: 0;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+}
+
+.choice-box {
+  display: block;
+  padding: 0.6rem 0.8rem;
+  border: 1px solid #111111;
+  border-radius: 0.3rem;
+}
+
+.choice-title {
+  display: block;
+  font-weight: bold;
+}
+
+.choice-desc {
+  display: block;
+  margin-top: 0.15rem;
+  font-size: 0.85rem;
+  color: #555555;
+}
+
+.choice input:checked + .choice-box {
+  background: #111111;
+  color: #ffffff;
+}
+
+.choice input:checked + .choice-box .choice-desc {
+  color: #dddddd;
+}
+
+.choice input:focus + .choice-box {
+  outline: 2px solid #111111;
+  outline-offset: 2px;
+}
+
+.tiles {
+  margin: 0 -0.25rem;
+}
+
+.tiles .choice {
+  display: inline-block;
+  vertical-align: top;
+  margin: 0 0.25rem 0.5rem;
+}
+
+/* Text sizes: always one row; the tiles share the width equally. */
+.sizes {
+  display: flex;
+  margin-bottom: 0.5rem;
+}
+
+.sizes .choice {
+  flex: 1 1 0;
+  min-width: 0;
+  margin: 0 0 0 0.25rem;
+}
+
+.sizes .choice:first-child {
+  margin-left: 0;
+}
+
+.sizes .choice-box {
+  box-sizing: border-box;
+  height: 3rem;
+  line-height: 2.8rem;
+  padding: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-align: center;
+  font-family: Georgia, "Times New Roman", serif;
+}
+
+.tiles .choice-box {
+  box-sizing: border-box;
+  min-width: 5.5rem;
+  padding: 0.5rem 0.6rem;
+  text-align: center;
+}
+
+.panel-sub {
+  margin: 0 0 0.4rem;
+  font-size: 0.9rem;
+  font-weight: bold;
+}
+
+.panel-group {
   margin-bottom: 0.8rem;
 }
 
-.link {
-  color: #111111;
+/* Little preview of line spacing / margins inside the setting tiles. */
+.demo-lines {
+  display: block;
+  margin: 0.35rem auto 0;
+  width: 3.2rem;
 }
+
+.demo-lines i {
+  display: block;
+  height: 2px;
+  background: currentColor;
+}
+
+.account {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.account-name {
+  min-width: 0;
+  margin-right: 0.8rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.intro {
+  margin: 0.5rem 0 1.2rem;
+  font-size: 1.05rem;
+  line-height: 1.4;
+}
+
+/* ---------- Reader ---------- */
 
 .reader {
   font-size: 1rem;
   line-height: 1.5;
+  word-wrap: break-word;
 }
 
-.font-small .reader {
-  font-size: 0.9rem;
+.reader .title {
+  font-size: 1.6em;
+  line-height: 1.2;
+  margin: 0 0 0.3rem;
 }
 
-.font-large .reader {
-  font-size: 1.2rem;
+.article-meta {
+  margin-top: 0;
+  margin-bottom: 1rem;
+  font-size: 0.85rem;
+  color: #555555;
 }
-
 
 .reader img {
   display: block;
@@ -163,31 +523,463 @@ select {
   height: auto !important;
 }
 
-.pagination {
-  margin-top: 1.2rem;
-  text-align: left;
+.reader pre {
+  white-space: pre-wrap;
+  word-wrap: break-word;
 }
 
-.pagination-row {
+.reader table {
+  max-width: 100%;
+}
+
+.reader-page .bar {
+  margin-bottom: 0.6rem;
+}
+
+/* End-of-article actions. */
+.finish {
+  margin-top: 2rem;
+  padding-top: 1rem;
+  border-top: 2px solid #111111;
+  -webkit-column-break-inside: avoid;
+  break-inside: avoid;
+  font-size: 1rem;
+  line-height: normal;
+  font-family: -apple-system, "Helvetica Neue", Helvetica, Arial, sans-serif;
+}
+
+.finish-title {
+  margin: 0 0 0.8rem;
+  font-family: Georgia, "Times New Roman", serif;
+  font-weight: bold;
+  text-align: center;
+}
+
+.finish form {
+  margin: 0;
+}
+
+.finish .btn {
+  margin-bottom: 0.5rem;
+}
+
+/* ---------- Reading settings (classes on <body>) ---------- */
+
+.rs-family-serif .reader {
+  font-family: Georgia, "Times New Roman", serif;
+}
+
+.rs-spacing-compact .reader {
+  line-height: 1.3;
+}
+
+.rs-spacing-relaxed .reader {
+  line-height: 1.8;
+}
+
+.rs-margin-narrow.reader-page .main {
+  padding-left: 0.4rem;
+  padding-right: 0.4rem;
+}
+
+.rs-margin-wide.reader-page .main {
+  padding-left: 2.2rem;
+  padding-right: 2.2rem;
+}
+
+/* ---------- Reader toolbar and Aa panel ---------- */
+
+.pk-bar-title {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0 0.6rem;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  text-align: center;
+  font-size: 0.85rem;
+  color: #555555;
+}
+
+.pk-panel {
+  display: none;
+  padding: 0.2rem 0 0.6rem;
+  margin-bottom: 1rem;
+  border-bottom: 2px solid #111111;
+}
+
+.pk-panel-open .pk-panel {
+  display: block;
+}
+
+.pk-row {
+  margin-bottom: 0.7rem;
+}
+
+.pk-row-label {
+  display: block;
+  margin-bottom: 0.3rem;
+  font-size: 0.85rem;
+  font-weight: bold;
+}
+
+/* Segmented control: a row of joined buttons, the chosen one filled. */
+.seg {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.75rem;
-  width: 100%;
 }
 
-.page-link {
-  color: #111111;
-  text-decoration: underline;
-}
-
-.page-link-disabled {
-  color: #999999;
-  text-decoration: none;
-}
-
-.page-info {
+.seg-btn {
+  flex: 1 1 0;
+  min-width: 0;
+  height: 2.4rem;
+  margin: 0 0 0 -1px;
+  padding: 0 0.3rem;
+  font-family: inherit;
   font-size: 0.9rem;
-  color: #444444;
+  color: #111111;
+  background: #ffffff;
+  border: 1px solid #111111;
+  border-radius: 0;
+  cursor: pointer;
+  -webkit-appearance: none;
+  appearance: none;
 }
 
+.seg-btn:first-child {
+  margin-left: 0;
+  border-radius: 0.3rem 0 0 0.3rem;
+}
+
+.seg-btn:last-child {
+  border-radius: 0 0.3rem 0.3rem 0;
+}
+
+.seg-btn.is-on {
+  background: #111111;
+  color: #ffffff;
+}
+
+.seg-btn[disabled] {
+  color: #aaaaaa;
+}
+
+.seg-btn-big {
+  font-size: 1.2rem;
+}
+
+.seg-serif {
+  font-family: Georgia, "Times New Roman", serif;
+}
+
+.seg-value {
+  flex: 1.4 1 0;
+  height: 2.4rem;
+  line-height: 2.4rem;
+  box-sizing: border-box;
+  text-align: center;
+  font-size: 0.85rem;
+  border-top: 1px solid #111111;
+  border-bottom: 1px solid #111111;
+}
+
+.seg-value + .seg-btn {
+  margin-left: 0;
+}
+
+.pk-more {
+  display: block;
+  margin-top: 0.2rem;
+  font-size: 0.85rem;
+  text-align: center;
+}
+
+/* ---------- Paged mode (only once reader.js has taken over) ---------- */
+
+/* The toolbar floats over the page and is hidden until you tap the top or
+   centre, so pages get the whole screen. */
+.pk-js .reader-paged .pk-chrome {
+  display: none;
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 10;
+  max-height: 100%;
+  overflow-y: auto;
+  box-sizing: border-box;
+  padding: 0.5rem 1rem 0;
+  background: #ffffff;
+}
+
+.pk-js .reader-paged.pk-chrome-on .pk-chrome {
+  display: block;
+}
+
+.pk-js .reader-paged .pk-chrome .bar {
+  margin-bottom: 0;
+}
+
+.pk-js .reader-paged .pk-panel {
+  margin-bottom: 0;
+  padding-top: 0.8rem;
+}
+
+
+.pk-js .reader-paged {
+  overflow: hidden;
+}
+
+.pk-js .reader-paged .main {
+  padding-bottom: 0;
+}
+
+.pk-js .reader-paged .pk-viewport {
+  position: relative;
+  overflow: hidden;
+  cursor: pointer;
+  -webkit-tap-highlight-color: rgba(0, 0, 0, 0);
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.pk-js .reader-paged .reader {
+  position: relative;
+  left: 0;
+}
+
+.pk-js .reader-paged .reader img {
+  width: auto !important;
+  height: auto !important;
+  max-width: 100% !important;
+  margin: 0 auto;
+  -webkit-column-break-inside: avoid;
+  break-inside: avoid;
+}
+
+.pk-js .reader-paged .reader h1,
+.pk-js .reader-paged .reader h2,
+.pk-js .reader-paged .reader h3,
+.pk-js .reader-paged .reader h4 {
+  -webkit-column-break-after: avoid;
+  break-after: avoid;
+}
+
+.pk-js .reader-paged .reader > :first-child {
+  margin-top: 0;
+}
+
+.pk-end {
+  height: 0;
+  overflow: hidden;
+}
+
+.pk-foot {
+  display: flex;
+  justify-content: space-between;
+  padding-top: 0.3rem;
+  border-top: 1px solid #cccccc;
+  font-size: 0.8rem;
+  color: #555555;
+}
+
+.pk-title {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin-right: 1rem;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.pk-page {
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+
+/* ---------- Theme preview tiles in Settings ---------- */
+
+.theme-demo {
+  display: block;
+  margin: 0.35rem auto 0;
+  width: 2.6rem;
+  height: 1.8rem;
+  line-height: 1.6rem;
+  box-sizing: border-box;
+  font-family: Georgia, "Times New Roman", serif;
+  border: 1px solid #111111;
+  border-radius: 0.2rem;
+}
+
+.theme-demo-light {
+  background: #ffffff;
+  color: #111111;
+}
+
+.theme-demo-dark {
+  background: #000000;
+  color: #ffffff;
+}
+
+/* ---------- Dark theme ----------
+ * White text on black. Every colour above is flipped here so all pages
+ * (library, settings, sign-in, reader) follow the setting.
+ */
+
+.rs-theme-dark.page {
+  background: #000000;
+  color: #eeeeee;
+  color-scheme: dark;
+}
+
+.rs-theme-dark a {
+  color: #eeeeee;
+}
+
+.rs-theme-dark .muted,
+.rs-theme-dark .hint,
+.rs-theme-dark .section-note,
+.rs-theme-dark .item-meta,
+.rs-theme-dark .empty,
+.rs-theme-dark .pager-info,
+.rs-theme-dark .choice-desc,
+.rs-theme-dark .article-meta,
+.rs-theme-dark .pk-foot {
+  color: #aaaaaa;
+}
+
+.rs-theme-dark .item-desc {
+  color: #cccccc;
+}
+
+.rs-theme-dark .bar,
+.rs-theme-dark .finish {
+  border-color: #eeeeee;
+}
+
+.rs-theme-dark .item,
+.rs-theme-dark .pk-foot {
+  border-color: #444444;
+}
+
+.rs-theme-dark .btn {
+  background: #000000;
+  color: #eeeeee;
+  border-color: #eeeeee;
+}
+
+.rs-theme-dark .btn-primary {
+  background: #eeeeee;
+  color: #000000;
+}
+
+.rs-theme-dark .btn[disabled],
+.rs-theme-dark .btn-disabled {
+  color: #666666;
+  border-color: #666666;
+}
+
+.rs-theme-dark .flash {
+  border-color: #eeeeee;
+}
+
+.rs-theme-dark input[type="text"],
+.rs-theme-dark input[type="password"] {
+  background: #000000;
+  color: #eeeeee;
+  border-color: #eeeeee;
+}
+
+.rs-theme-dark .choice-box {
+  border-color: #eeeeee;
+}
+
+.rs-theme-dark .choice input:checked + .choice-box {
+  background: #eeeeee;
+  color: #000000;
+}
+
+.rs-theme-dark .choice input:checked + .choice-box .choice-desc {
+  color: #333333;
+}
+
+.rs-theme-dark .choice input:focus + .choice-box {
+  outline-color: #eeeeee;
+}
+
+.rs-theme-dark .theme-demo {
+  border-color: #eeeeee;
+}
+
+/* Articles sometimes carry their own text or background colours, which
+   would be unreadable on black. */
+.rs-theme-dark .reader * {
+  color: inherit !important;
+  background-color: transparent !important;
+  border-color: #444444 !important;
+}
+
+.rs-theme-dark .reader a {
+  color: #ffffff !important;
+}
+
+/* ...but keep the end-of-article panel looking like the rest of the app. */
+.rs-theme-dark .reader .finish,
+.rs-theme-dark .reader .finish .btn {
+  border-color: #eeeeee !important;
+}
+
+.rs-theme-dark .reader .finish .btn-primary {
+  background-color: #eeeeee !important;
+  color: #000000 !important;
+}
+
+/* Reader toolbar and Aa panel, dark theme. */
+.rs-theme-dark .pk-bar-title {
+  color: #aaaaaa;
+}
+
+.pk-js .rs-theme-dark.reader-paged .pk-chrome {
+  background: #000000;
+}
+
+.rs-theme-dark .pk-panel {
+  border-color: #eeeeee;
+}
+
+.rs-theme-dark .seg-btn {
+  background: #000000;
+  color: #eeeeee;
+  border-color: #eeeeee;
+}
+
+.rs-theme-dark .seg-btn.is-on {
+  background: #eeeeee;
+  color: #000000;
+}
+
+.rs-theme-dark .seg-btn[disabled] {
+  color: #666666;
+}
+
+.rs-theme-dark .seg-value {
+  border-color: #eeeeee;
+}
+
+/* Library tabs, dark theme. */
+.rs-theme-dark .tab {
+  color: #eeeeee;
+  background: #000000;
+  border-color: #eeeeee;
+}
+
+.rs-theme-dark .tab.is-on {
+  background: #eeeeee;
+  color: #000000;
+}
+
+/* Delete buttons, dark theme. */
+.rs-theme-dark .btn-danger.is-armed,
+.rs-theme-dark .reader .finish .btn-danger.is-armed {
+  background-color: #eeeeee !important;
+  color: #000000 !important;
+}

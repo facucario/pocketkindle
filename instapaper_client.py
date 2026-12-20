@@ -125,15 +125,31 @@ class InstapaperClient:
         creds: InstapaperCredentials,
         bookmark_id: int,
         progress: float,
+        progress_timestamp: int | None = None,
     ) -> Dict[str, Any]:
         url = f"{API_BASE}/bookmarks/update_read_progress"
         data = {
             "bookmark_id": bookmark_id,
             "progress": progress,
-            "progress_timestamp": int(time.time()),
+            "progress_timestamp": progress_timestamp or int(time.time()),
         }
         resp = requests.post(url, data=data, auth=self._oauth(creds.oauth_token, creds.oauth_token_secret))
         if resp.status_code != 200:
             raise InstapaperError("Failed to update read progress.")
         return resp.json()
 
+    def unarchive(self, creds: InstapaperCredentials, bookmark_id: int) -> Dict[str, Any]:
+        url = f"{API_BASE}/bookmarks/unarchive"
+        data = {"bookmark_id": bookmark_id}
+        resp = requests.post(url, data=data, auth=self._oauth(creds.oauth_token, creds.oauth_token_secret))
+        if resp.status_code != 200:
+            raise InstapaperError("Failed to move the article back to Unread.")
+        return resp.json()
+
+    def delete(self, creds: InstapaperCredentials, bookmark_id: int) -> None:
+        """Permanently delete a bookmark from the user's Instapaper account."""
+        url = f"{API_BASE}/bookmarks/delete"
+        data = {"bookmark_id": bookmark_id}
+        resp = requests.post(url, data=data, auth=self._oauth(creds.oauth_token, creds.oauth_token_secret))
+        if resp.status_code != 200:
+            raise InstapaperError("Failed to delete the article.")

@@ -1,42 +1,109 @@
 {% extends "base.html" %}
 
-{% block title %}PocketKindle – Reader{% endblock %}
+{% block title %}PocketKindle – {{ article_title or "Reader" }}{% endblock %}
 
-{% block content %}
-  <nav class="nav">
-    <a class="link" href="{{ url_for('articles') }}">← Back to list</a>
-  </nav>
+{% block viewport %}<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">{% endblock %}
 
-  {% if article_title %}
-    <h1 class="title">{{ article_title }}</h1>
-  {% endif %}
+{% block body_class %}reader-page{% if reading_mode == 'paged' %} reader-paged{% endif %}{% endblock %}
 
-  {% if article_meta %}
-    <p class="article-meta">{{ article_meta }}</p>
-  {% endif %}
+{% block bar %}
+  {#
+    In page mode this is an overlay, like the Kindle's own toolbar: hidden
+    while reading, shown by tapping the top or the centre of the page.
+  #}
+  <div class="pk-chrome" id="pk-chrome">
+    <header class="bar" id="pk-bar">
+      <a class="btn btn-small" href="{{ library_url(folder) }}">← Library</a>
+      <span class="pk-bar-title">{{ article_title }}</span>
+      <button type="button" class="btn btn-small btn-icon" id="pk-aa" aria-label="Reading settings" aria-expanded="false">Aa</button>
+    </header>
 
-  <article class="reader" id="reader">
-    {{ article_html|safe }}
-  </article>
-
-  {% if reading_mode == 'paged' and total_pages > 1 %}
-    <div class="pagination">
-      <div class="pagination-row">
-        {% if page > 1 %}
-          <a class="page-link" href="{{ url_for('read', bookmark_id=bookmark_id, title=article_title, page=page-1, source=request_source, saved=request_saved) }}">← Previous</a>
-        {% else %}
-          <span class="page-link page-link-disabled">← Previous</span>
-        {% endif %}
-
-        <span class="page-info">Page {{ page }} of {{ total_pages }}</span>
-
-        {% if page < total_pages %}
-          <a class="page-link" href="{{ url_for('read', bookmark_id=bookmark_id, title=article_title, page=page+1, source=request_source, saved=request_saved) }}">Next →</a>
-        {% else %}
-          <span class="page-link page-link-disabled">Next →</span>
-        {% endif %}
+    <div class="pk-panel" id="pk-panel">
+      <div class="pk-row">
+        <span class="pk-row-label">Text size</span>
+        <span class="seg">
+          <button type="button" class="seg-btn" id="pk-font-dec" aria-label="Smaller text">A−</button>
+          <span class="seg-value" id="pk-size">{{ font_level + 1 }} of {{ font_sizes|length }}</span>
+          <button type="button" class="seg-btn seg-btn-big" id="pk-font-inc" aria-label="Larger text">A+</button>
+        </span>
       </div>
+      {% for name, label, options in [
+        ('theme', 'Theme', [('light', 'Light'), ('dark', 'Dark')]),
+        ('family', 'Typeface', [('sans', 'Sans-serif'), ('serif', 'Serif')]),
+        ('spacing', 'Line spacing', [('compact', 'Compact'), ('normal', 'Normal'), ('relaxed', 'Relaxed')]),
+        ('margin', 'Margins', [('narrow', 'Narrow'), ('normal', 'Normal'), ('wide', 'Wide')]),
+      ] %}
+        <div class="pk-row">
+          <span class="pk-row-label">{{ label }}</span>
+          <span class="seg">
+            {% for value, text in options %}
+              <button type="button"
+                      class="seg-btn{% if reading_options[name] == value %} is-on{% endif %}{% if name == 'family' %} seg-{{ value }}{% endif %}"
+                      data-setting="{{ name }}" data-value="{{ value }}">{{ text }}</button>
+            {% endfor %}
+          </span>
+        </div>
+      {% endfor %}
+      <a class="pk-more" href="{{ url_for('settings') }}">More settings</a>
     </div>
-  {% endif %}
+  </div>
 {% endblock %}
 
+{% block content %}
+  <div class="pk-viewport" id="pk-viewport">
+    <article class="reader" id="reader"
+             style="font-size: {{ font_size_em }}em"
+             data-bookmark-id="{{ bookmark_id }}"
+             data-font-level="{{ font_level }}"
+             data-font-sizes="{{ font_sizes|join(',') }}"
+             data-progress="{{ progress }}"
+             data-progress-ts="{{ progress_ts }}"
+             data-progress-url="{{ url_for('save_progress', bookmark_id=bookmark_id) }}">
+      {% if article_title %}
+        <h1 class="title">{{ article_title }}</h1>
+      {% endif %}
+      {% if article_meta %}
+        <p class="article-meta">{{ article_meta }}</p>
+      {% endif %}
+      {{ article_html|safe }}
+      <div class="finish" id="pk-finish">
+        <p class="finish-title">End of article</p>
+        {% if folder == 'archive' %}
+          <a class="btn btn-primary btn-block" href="{{ library_url('archive') }}">Back to Archive</a>
+          <form method="post" action="{{ url_for('unarchive', bookmark_id=bookmark_id) }}">
+            <input type="hidden" name="back" value="archive">
+            <button type="submit" class="btn btn-block">Move back to Unread</button>
+          </form>
+          <form method="post" action="{{ url_for('delete', bookmark_id=bookmark_id) }}">
+            <input type="hidden" name="title" value="{{ article_title }}">
+            <input type="hidden" name="back" value="archive">
+            <input type="hidden" name="confirm" value="0">
+            <button type="submit" class="btn btn-block btn-danger" data-confirm="Tap again to delete permanently">Delete permanently</button>
+          </form>
+        {% else %}
+          <form method="post" action="{{ url_for('archive', bookmark_id=bookmark_id) }}">
+            <input type="hidden" name="title" value="{{ article_title }}">
+            <input type="hidden" name="then" value="next">
+            <button type="submit" class="btn btn-primary btn-block">Archive &amp; next article</button>
+          </form>
+          <form method="post" action="{{ url_for('archive', bookmark_id=bookmark_id) }}">
+            <input type="hidden" name="title" value="{{ article_title }}">
+            <input type="hidden" name="then" value="library">
+            <button type="submit" class="btn btn-block">Archive &amp; back to library</button>
+          </form>
+          <a class="btn btn-block" href="{{ url_for('next_article', bookmark_id=bookmark_id) }}">Next article, keep this one</a>
+        {% endif %}
+      </div>
+      <div class="pk-end" id="pk-end"></div>
+    </article>
+  </div>
+
+  {% if reading_mode == 'paged' %}
+    <div class="pk-foot" id="pk-foot">
+      <span class="pk-title">{{ article_title }}</span>
+      <span class="pk-page" id="pk-page"></span>
+    </div>
+  {% endif %}
+
+  <script src="{{ url_for('static', filename='reader.js') }}"></script>
+{% endblock %}

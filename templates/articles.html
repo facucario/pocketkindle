@@ -1,37 +1,84 @@
 {% extends "base.html" %}
 
-{% block title %}PocketKindle – Articles{% endblock %}
+{% block title %}PocketKindle – {{ folders[folder] }}{% endblock %}
 
 {% block content %}
+  <div class="section-head">
+    <nav class="tabs" aria-label="Library">
+      {% for key, label in folders.items() %}
+        <a class="tab{% if key == folder %} is-on{% endif %}" href="{{ library_url(key) }}"
+           {% if key == folder %}aria-current="page"{% endif %}>{{ label }}</a>
+      {% endfor %}
+    </nav>
+  </div>
+
   {% if bookmarks %}
-    <ul class="list">
+    <ul class="list" id="lib-list">
       {% for b in bookmarks %}
-        <li class="item item-row">
-          <div class="item-main">
-            <a class="item-title" href="{{ url_for('read', bookmark_id=b.bookmark_id, title=b.title, source=b.url|default('', true), saved=b.time|default('', true)) }}">{{ b.title or "(Untitled)" }}</a>
-            {% if b.url %}
-              <div class="item-meta">
-                {{ b.url }}
-              </div>
+        {% if folder == 'archive' %}
+          {% set meta = [b.url|domain, b.time|saved_date]|select|join(' · ') %}
+        {% else %}
+          {% set meta = [b.url|domain, b.time|saved_date, b.progress|progress_label]|select|join(' · ') %}
+        {% endif %}
+        <li class="item">
+          <a class="item-link" href="{{ read_url(b, folder) }}">
+            <span class="item-title">{{ b.title or "(Untitled)" }}</span>
+            {% if meta %}
+              <span class="item-meta">{{ meta }}</span>
             {% endif %}
-          </div>
-          <form method="post" action="{{ url_for('archive', bookmark_id=b.bookmark_id) }}" class="item-action">
-            <button type="submit" class="button button-small">Archive</button>
-          </form>
+            {% if b.description %}
+              <span class="item-desc">{{ b.description|excerpt }}</span>
+            {% endif %}
+          </a>
+          {% if folder == 'archive' %}
+            <div class="item-action item-actions">
+              <form method="post" action="{{ url_for('unarchive', bookmark_id=b.bookmark_id) }}">
+                <input type="hidden" name="back" value="archive">
+                <input type="hidden" name="page" value="{{ page }}">
+                <button type="submit" class="btn btn-small">Move to Unread</button>
+              </form>
+              <form method="post" action="{{ url_for('delete', bookmark_id=b.bookmark_id) }}">
+                <input type="hidden" name="title" value="{{ b.title }}">
+                <input type="hidden" name="back" value="archive">
+                <input type="hidden" name="page" value="{{ page }}">
+                <input type="hidden" name="confirm" value="0">
+                <button type="submit" class="btn btn-small btn-danger" data-confirm="Tap again to delete">Delete</button>
+              </form>
+            </div>
+          {% else %}
+            <form method="post" action="{{ url_for('archive', bookmark_id=b.bookmark_id) }}" class="item-action">
+              <input type="hidden" name="title" value="{{ b.title }}">
+              <button type="submit" class="btn btn-small">Archive</button>
+            </form>
+          {% endif %}
         </li>
       {% endfor %}
     </ul>
-    <div class="pagination">
+
+    {#
+      Without JavaScript this pages through server batches. library.js turns
+      it into screen-by-screen paging: it shows as many articles as fit and
+      only loads the next batch when you page past the last screen.
+    #}
+    <nav class="pager{% if not (has_prev or has_next) %} pager-idle{% endif %}" id="lib-pager"
+         data-folder="{{ folder }}" data-batch="{{ page }}"
+         data-has-prev="{{ 1 if has_prev else 0 }}" data-has-next="{{ 1 if has_next else 0 }}">
       {% if has_prev %}
-        <a class="link" href="{{ url_for('articles', page=page-1) }}">Previous</a>
+        <a class="btn" id="lib-prev" href="{{ library_url(folder, page - 1) }}">← Newer</a>
+      {% else %}
+        <a class="btn btn-disabled" id="lib-prev">← Newer</a>
       {% endif %}
+      <span class="pager-info" id="lib-info">Page {{ page }}</span>
       {% if has_next %}
-        {% if has_prev %} · {% endif %}
-        <a class="link" href="{{ url_for('articles', page=page+1) }}">More</a>
+        <a class="btn" id="lib-next" href="{{ library_url(folder, page + 1) }}">Older →</a>
+      {% else %}
+        <a class="btn btn-disabled" id="lib-next">Older →</a>
       {% endif %}
-    </div>
+    </nav>
+    <script src="{{ url_for('static', filename='library.js') }}"></script>
+  {% elif folder == 'archive' %}
+    <p class="empty">Nothing archived yet. Articles you finish and archive will show up here.</p>
   {% else %}
-    <p>No unread articles found.</p>
+    <p class="empty">No unread articles. Save something to Instapaper and it will show up here.</p>
   {% endif %}
 {% endblock %}
-
