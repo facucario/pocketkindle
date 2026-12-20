@@ -56,6 +56,30 @@ def create_app() -> Flask:
             "font_size_em": FONT_SIZES[level],
         }
 
+    @app.template_filter("domain")
+    def _domain(url: str | None) -> str:
+        if not url:
+            return ""
+        try:
+            netloc = urlparse(url).netloc
+        except Exception:
+            return ""
+        return netloc[4:] if netloc.startswith("www.") else netloc
+
+    @app.template_filter("saved_date")
+    def _saved_date(ts) -> str:
+        try:
+            return datetime.fromtimestamp(int(ts)).strftime("%b %d, %Y")
+        except (TypeError, ValueError, OverflowError, OSError):
+            return ""
+
+    @app.template_filter("excerpt")
+    def _excerpt(text: str | None, length: int = 140) -> str:
+        text = " ".join((text or "").split())
+        if len(text) <= length:
+            return text
+        return text[:length].rsplit(" ", 1)[0].rstrip(",.;:") + "…"
+
     def _login_required():
         if _get_creds() is None:
             return redirect(url_for("login"))
@@ -158,32 +182,8 @@ def create_app() -> Flask:
         raw_source = request.args.get("source") or ""
         raw_saved = request.args.get("saved") or ""
 
-        source_label = ""
-        if raw_source:
-            try:
-                parsed = urlparse(raw_source)
-                if parsed.netloc:
-                    source_label = parsed.netloc
-            except Exception:
-                source_label = ""
-
-        date_label = ""
-        if raw_saved:
-            try:
-                ts = int(raw_saved)
-                dt = datetime.fromtimestamp(ts)
-                date_label = dt.strftime("%B %d, %Y")
-            except Exception:
-                date_label = ""
-
-        article_meta = ""
-        if source_label or date_label:
-            parts: list[str] = []
-            if source_label:
-                parts.append(source_label)
-            if date_label:
-                parts.append(date_label)
-            article_meta = " · ".join(parts)
+        parts = [p for p in (_domain(raw_source), _saved_date(raw_saved) if raw_saved else "") if p]
+        article_meta = " · ".join(parts)
 
         return render_template(
             "reader.html",

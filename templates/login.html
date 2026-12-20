@@ -1,27 +1,25 @@
 {% extends "base.html" %}
 
-{% block title %}PocketKindle – Login{% endblock %}
+{% block title %}PocketKindle – Sign in{% endblock %}
 
 {% block content %}
-  <p class="subtitle">Sign in with your Instapaper account.</p>
+  <p class="intro">Read your Instapaper articles on your Kindle. Sign in with your Instapaper account to start.</p>
 
-  <form method="post" action="{{ url_for('login_post') }}" class="form">
-    <label class="label">
-      <span>Email or username</span>
-      <input type="text" name="username" required autofocus>
+  <form method="post" action="{{ url_for('login_post') }}">
+    <label class="field">
+      <span class="field-label">Email or username</span>
+      <input type="text" name="username" autocapitalize="off" autocorrect="off" required autofocus>
     </label>
 
-    <label class="label">
-      <span>Password</span>
+    <label class="field">
+      <span class="field-label">Password</span>
       <input type="password" name="password" required>
     </label>
 
-    <button type="submit" class="button">Sign in</button>
+    <button type="submit" class="btn btn-primary btn-block">Sign in</button>
   </form>
 
   <p class="hint">
     Your Instapaper credentials are only used to obtain an access token from Instapaper over HTTPS and are not stored.
   </p>
 {% endblock %}
-
-

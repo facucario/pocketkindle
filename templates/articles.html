@@ -1,37 +1,52 @@
 {% extends "base.html" %}
 
-{% block title %}PocketKindle – Articles{% endblock %}
+{% block title %}PocketKindle – Library{% endblock %}
 
 {% block content %}
+  <div class="section-head">
+    <h2 class="section-title">Unread</h2>
+    {% if has_prev or has_next %}
+      <span class="section-note">Page {{ page }}</span>
+    {% endif %}
+  </div>
+
   {% if bookmarks %}
     <ul class="list">
       {% for b in bookmarks %}
-        <li class="item item-row">
-          <div class="item-main">
-            <a class="item-title" href="{{ url_for('read', bookmark_id=b.bookmark_id, title=b.title, source=b.url|default('', true), saved=b.time|default('', true)) }}">{{ b.title or "(Untitled)" }}</a>
-            {% if b.url %}
-              <div class="item-meta">
-                {{ b.url }}
-              </div>
+        {% set meta = [b.url|domain, b.time|saved_date]|select|join(' · ') %}
+        <li class="item">
+          <a class="item-link" href="{{ url_for('read', bookmark_id=b.bookmark_id, title=b.title, source=b.url|default('', true), saved=b.time|default('', true)) }}">
+            <span class="item-title">{{ b.title or "(Untitled)" }}</span>
+            {% if meta %}
+              <span class="item-meta">{{ meta }}</span>
             {% endif %}
-          </div>
+            {% if b.description %}
+              <span class="item-desc">{{ b.description|excerpt }}</span>
+            {% endif %}
+          </a>
           <form method="post" action="{{ url_for('archive', bookmark_id=b.bookmark_id) }}" class="item-action">
-            <button type="submit" class="button button-small">Archive</button>
+            <button type="submit" class="btn btn-small">Archive</button>
           </form>
         </li>
       {% endfor %}
     </ul>
-    <div class="pagination">
-      {% if has_prev %}
-        <a class="link" href="{{ url_for('articles', page=page-1) }}">Previous</a>
-      {% endif %}
-      {% if has_next %}
-        {% if has_prev %} · {% endif %}
-        <a class="link" href="{{ url_for('articles', page=page+1) }}">More</a>
-      {% endif %}
-    </div>
+
+    {% if has_prev or has_next %}
+      <nav class="pager">
+        {% if has_prev %}
+          <a class="btn" href="{{ url_for('articles', page=page-1) }}">← Newer</a>
+        {% else %}
+          <span class="btn btn-disabled">← Newer</span>
+        {% endif %}
+        <span class="pager-info">Page {{ page }}</span>
+        {% if has_next %}
+          <a class="btn" href="{{ url_for('articles', page=page+1) }}">Older →</a>
+        {% else %}
+          <span class="btn btn-disabled">Older →</span>
+        {% endif %}
+      </nav>
+    {% endif %}
   {% else %}
-    <p>No unread articles found.</p>
+    <p class="empty">No unread articles. Save something to Instapaper and it will show up here.</p>
   {% endif %}
 {% endblock %}
-

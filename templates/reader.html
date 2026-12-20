@@ -6,15 +6,17 @@
 
 {% block body_class %}reader-page{% if reading_mode == 'paged' %} reader-paged{% endif %}{% endblock %}
 
-{% block content %}
-  <div class="pk-bar" id="pk-bar">
-    <a class="link pk-back" href="{{ url_for('articles') }}">← Library</a>
-    <span class="pk-tools">
-      <button type="button" class="pk-btn" id="pk-font-dec" aria-label="Smaller text">A−</button>
-      <button type="button" class="pk-btn pk-btn-big" id="pk-font-inc" aria-label="Larger text">A+</button>
+{% block bar %}
+  <header class="bar" id="pk-bar">
+    <a class="btn btn-small" href="{{ url_for('articles') }}">← Library</a>
+    <span class="bar-actions">
+      <button type="button" class="btn btn-small btn-icon" id="pk-font-dec" aria-label="Smaller text">A−</button>
+      <button type="button" class="btn btn-small btn-icon btn-icon-big" id="pk-font-inc" aria-label="Larger text">A+</button>
     </span>
-  </div>
+  </header>
+{% endblock %}
 
+{% block content %}
   <div class="pk-viewport" id="pk-viewport">
     <article class="reader" id="reader"
              style="font-size: {{ font_size_em }}em"

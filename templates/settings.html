@@ -3,37 +3,49 @@
 {% block title %}PocketKindle – Settings{% endblock %}
 
 {% block content %}
-  <h2>Reading settings</h2>
   <form method="post">
-    <div class="label">
-      <span>Font size</span>
-      <select name="font_level">
+    <section class="panel">
+      <h2 class="panel-title">Text size</h2>
+      <div class="sizes">
         {% for size in font_sizes %}
-          <option value="{{ loop.index0 }}" {% if loop.index0 == font_level %}selected{% endif %}>
-            {{ loop.index }}{% if loop.index0 == 2 %} (default){% endif %}
-          </option>
+          <label class="choice" title="Size {{ loop.index }}">
+            <input type="radio" name="font_level" value="{{ loop.index0 }}" {% if loop.index0 == font_level %}checked{% endif %}>
+            <span class="choice-box" style="font-size: {{ size }}em">Aa</span>
+          </label>
         {% endfor %}
-      </select>
-    </div>
+      </div>
+    </section>
 
-    <div class="label">
-      <span>Reading mode</span>
-      <label>
+    <section class="panel">
+      <h2 class="panel-title">Reading mode</h2>
+      <label class="choice">
         <input type="radio" name="reading_mode" value="paged" {% if reading_mode == 'paged' %}checked{% endif %}>
-        Pages (tap the sides to turn)
+        <span class="choice-box">
+          <span class="choice-title">Pages</span>
+          <span class="choice-desc">Tap the left side to go back, anywhere else to go forward.</span>
+        </span>
       </label>
-      <label>
+      <label class="choice">
         <input type="radio" name="reading_mode" value="scroll" {% if reading_mode == 'scroll' %}checked{% endif %}>
-        Scroll (one long page)
+        <span class="choice-box">
+          <span class="choice-title">Scroll</span>
+          <span class="choice-desc">The whole article on one long page.</span>
+        </span>
       </label>
-    </div>
+    </section>
 
-    <button type="submit" class="button">Save</button>
+    <button type="submit" class="btn btn-primary btn-block">Save settings</button>
   </form>
 
-  <p class="hint">
-    You can also change the font size while reading with the A− / A+ buttons.
-    In page mode, tap the left third of the screen to go back and anywhere
-    else to go forward.
-  </p>
+  <p class="hint">You can also change the text size while reading with the A− / A+ buttons.</p>
+
+  <section class="panel" style="margin-top: 2rem">
+    <h2 class="panel-title">Account</h2>
+    <div class="account">
+      <span class="account-name muted">
+        {% if session.get('instapaper_username') %}Signed in as {{ session.get('instapaper_username') }}{% else %}Signed in{% endif %}
+      </span>
+      <a class="btn btn-small" href="{{ url_for('logout') }}">Sign out</a>
+    </div>
+  </section>
 {% endblock %}
