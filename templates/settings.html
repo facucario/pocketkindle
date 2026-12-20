@@ -10,7 +10,8 @@
         {% for size in font_sizes %}
           <label class="choice" title="Size {{ loop.index }}">
             <input type="radio" name="font_level" value="{{ loop.index0 }}" {% if loop.index0 == font_level %}checked{% endif %}>
-            <span class="choice-box" style="font-size: {{ size }}em">Aa</span>
+            {# Previews grow from small to large but are scaled down so all ten fit in one row. #}
+            <span class="choice-box" style="font-size: {{ '%.2f'|format(0.7 + 0.07 * loop.index0) }}em">Aa</span>
           </label>
         {% endfor %}
       </div>

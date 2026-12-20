@@ -337,24 +337,39 @@ input[type="password"] {
   outline-offset: 2px;
 }
 
-.sizes,
 .tiles {
   margin: 0 -0.25rem;
 }
 
-.sizes .choice,
 .tiles .choice {
   display: inline-block;
   vertical-align: top;
   margin: 0 0.25rem 0.5rem;
 }
 
+/* Text sizes: always one row; the tiles share the width equally. */
+.sizes {
+  display: flex;
+  margin-bottom: 0.5rem;
+}
+
+.sizes .choice {
+  flex: 1 1 0;
+  min-width: 0;
+  margin: 0 0 0 0.25rem;
+}
+
+.sizes .choice:first-child {
+  margin-left: 0;
+}
+
 .sizes .choice-box {
   box-sizing: border-box;
-  min-width: 2.8rem;
   height: 3rem;
   line-height: 2.8rem;
-  padding: 0 0.4rem;
+  padding: 0;
+  overflow: hidden;
+  white-space: nowrap;
   text-align: center;
   font-family: Georgia, "Times New Roman", serif;
 }
