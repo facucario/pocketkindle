@@ -32,6 +32,9 @@ COOKIE_MAX_AGE = 60 * 60 * 24 * 365
 # article means archiving it, so "Archive" is also where read articles live.
 FOLDERS = {"unread": "Unread", "archive": "Archive"}
 
+# Articles sent to the library per request (split into screens in the browser).
+LIBRARY_BATCH = 50
+
 # How many unread bookmarks to look through when finding the next article.
 NEXT_LOOKUP_LIMIT = 500
 
@@ -207,7 +210,10 @@ def create_app() -> Flask:
             page = 1
         if page < 1:
             page = 1
-        page_size = 10
+        # The server sends a batch of articles; library.js splits it into
+        # screen-sized pages so Newer/Older is always visible without
+        # scrolling. "page" here counts batches.
+        page_size = LIBRARY_BATCH
         # Fetch one extra item to know if a "More" page exists.
         limit = min((page_size * page) + 1, 500)
 

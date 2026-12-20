@@ -278,6 +278,10 @@ h1, h2, h3 {
   margin-top: 1.2rem;
 }
 
+.pager-idle {
+  display: none;
+}
+
 .pager-info {
   font-size: 0.85rem;
   color: #555555;
