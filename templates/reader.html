@@ -74,6 +74,12 @@
             <input type="hidden" name="back" value="archive">
             <button type="submit" class="btn btn-block">Move back to Unread</button>
           </form>
+          <form method="post" action="{{ url_for('delete', bookmark_id=bookmark_id) }}">
+            <input type="hidden" name="title" value="{{ article_title }}">
+            <input type="hidden" name="back" value="archive">
+            <input type="hidden" name="confirm" value="0">
+            <button type="submit" class="btn btn-block btn-danger" data-confirm="Tap again to delete permanently">Delete permanently</button>
+          </form>
         {% else %}
           <form method="post" action="{{ url_for('archive', bookmark_id=bookmark_id) }}">
             <input type="hidden" name="title" value="{{ article_title }}">

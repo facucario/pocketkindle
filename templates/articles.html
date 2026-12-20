@@ -31,11 +31,20 @@
             {% endif %}
           </a>
           {% if folder == 'archive' %}
-            <form method="post" action="{{ url_for('unarchive', bookmark_id=b.bookmark_id) }}" class="item-action">
-              <input type="hidden" name="back" value="archive">
-              <input type="hidden" name="page" value="{{ page }}">
-              <button type="submit" class="btn btn-small">Move to Unread</button>
-            </form>
+            <div class="item-action item-actions">
+              <form method="post" action="{{ url_for('unarchive', bookmark_id=b.bookmark_id) }}">
+                <input type="hidden" name="back" value="archive">
+                <input type="hidden" name="page" value="{{ page }}">
+                <button type="submit" class="btn btn-small">Move to Unread</button>
+              </form>
+              <form method="post" action="{{ url_for('delete', bookmark_id=b.bookmark_id) }}">
+                <input type="hidden" name="title" value="{{ b.title }}">
+                <input type="hidden" name="back" value="archive">
+                <input type="hidden" name="page" value="{{ page }}">
+                <input type="hidden" name="confirm" value="0">
+                <button type="submit" class="btn btn-small btn-danger" data-confirm="Tap again to delete">Delete</button>
+              </form>
+            </div>
           {% else %}
             <form method="post" action="{{ url_for('archive', bookmark_id=b.bookmark_id) }}" class="item-action">
               <input type="hidden" name="title" value="{{ b.title }}">

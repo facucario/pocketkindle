@@ -26,12 +26,25 @@
 
       {% set undo = pop_undo() %}
       {% if undo %}
-        <div class="flash flash-undo">
+        <div class="flash flash-undo" id="pk-undo">
           <p>Archived{% if undo.title %} “{{ undo.title }}”{% endif %}.</p>
           <form method="post" action="{{ url_for('unarchive', bookmark_id=undo.bookmark_id) }}">
             <button type="submit" class="btn btn-small">Undo</button>
           </form>
         </div>
+      {% endif %}
+
+      {% if undo %}
+        <script>
+          // The Undo banner goes away on its own after a few seconds. Pages
+          // that fit content to the screen (library, reader) provide
+          // window.pkHideBanner so they can re-fit once it's gone.
+          setTimeout(function () {
+            if (window.pkHideBanner) { window.pkHideBanner(); return; }
+            var banner = document.getElementById('pk-undo');
+            if (banner) banner.style.display = 'none';
+          }, {{ undo_seconds * 1000 }});
+        </script>
       {% endif %}
 
       {% with messages = get_flashed_messages() %}
@@ -46,6 +59,37 @@
 
       {% block content %}{% endblock %}
     </main>
+    <script>
+      // Buttons with data-confirm (e.g. Delete) need a second tap: the first
+      // tap only changes the label; a second tap within 4 seconds submits
+      // with confirm=1. Otherwise the server shows a confirmation page.
+      (function () {
+        var buttons = document.getElementsByTagName('button');
+        for (var i = 0; i < buttons.length; i++) {
+          if (!buttons[i].getAttribute('data-confirm')) continue;
+          buttons[i].onclick = function () {
+            var btn = this;
+            if (btn.getAttribute('data-armed') === '1') {
+              var inputs = btn.form ? btn.form.getElementsByTagName('input') : [];
+              for (var n = 0; n < inputs.length; n++) {
+                if (inputs[n].name === 'confirm') inputs[n].value = '1';
+              }
+              return true;
+            }
+            var label = btn.innerHTML;
+            btn.setAttribute('data-armed', '1');
+            btn.innerHTML = btn.getAttribute('data-confirm');
+            btn.className += ' is-armed';
+            setTimeout(function () {
+              btn.setAttribute('data-armed', '0');
+              btn.innerHTML = label;
+              btn.className = btn.className.replace(/\s*is-armed/g, '');
+            }, 4000);
+            return false;
+          };
+        }
+      })();
+    </script>
   </body>
 </html>
 

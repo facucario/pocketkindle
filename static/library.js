@@ -72,8 +72,14 @@
     var listRect = list.getBoundingClientRect();
     var top = listRect.top + (window.pageYOffset || 0);
     // Room the pager needs below the list, including its margin.
-    var pagerRoom = pager.getBoundingClientRect().bottom - listRect.bottom;
-    var available = window.innerHeight - top - pagerRoom - 12;
+    var pagerBottom = pager.getBoundingClientRect().bottom;
+    var pagerRoom = pagerBottom - listRect.bottom;
+    // Space under the pager (page padding), measured rather than guessed.
+    var body = document.body;
+    var below = body.getBoundingClientRect().bottom - pagerBottom +
+      (parseFloat(window.getComputedStyle(body).marginBottom) || 0);
+    if (below < 0 || below > 200) below = 24;
+    var available = window.innerHeight - top - pagerRoom - below - 2;
     if (available < 100) available = 100;
 
     screens = [];
@@ -155,21 +161,32 @@
     };
   }
 
-  // Re-split when the screen size changes, keeping the first article shown.
+  // Re-split after the space changes, keeping the first article shown.
+  function repaginate() {
+    var first = screens[screen][0] || 0;
+    paginate();
+    screen = 0;
+    for (var s = 0; s < screens.length; s++) {
+      for (var t = 0; t < screens[s].length; t++) {
+        if (screens[s][t] === first) screen = s;
+      }
+    }
+    render();
+  }
+
   var resizeTimer = null;
   window.onresize = function () {
     if (resizeTimer) clearTimeout(resizeTimer);
-    resizeTimer = setTimeout(function () {
-      var first = screens[screen][0] || 0;
-      paginate();
-      screen = 0;
-      for (var s = 0; s < screens.length; s++) {
-        for (var t = 0; t < screens[s].length; t++) {
-          if (screens[s][t] === first) screen = s;
-        }
-      }
-      render();
-    }, 150);
+    resizeTimer = setTimeout(repaginate, 150);
+  };
+
+  // The base page's timer calls this when the Undo banner times out: hide
+  // it and fill the freed space with more articles.
+  window.pkHideBanner = function () {
+    var banner = document.getElementById('pk-undo');
+    if (!banner || banner.style.display === 'none') return;
+    banner.style.display = 'none';
+    repaginate();
   };
 
   // ---------- start ----------

@@ -145,3 +145,11 @@ class InstapaperClient:
         if resp.status_code != 200:
             raise InstapaperError("Failed to move the article back to Unread.")
         return resp.json()
+
+    def delete(self, creds: InstapaperCredentials, bookmark_id: int) -> None:
+        """Permanently delete a bookmark from the user's Instapaper account."""
+        url = f"{API_BASE}/bookmarks/delete"
+        data = {"bookmark_id": bookmark_id}
+        resp = requests.post(url, data=data, auth=self._oauth(creds.oauth_token, creds.oauth_token_secret))
+        if resp.status_code != 200:
+            raise InstapaperError("Failed to delete the article.")

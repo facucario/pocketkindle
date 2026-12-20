@@ -32,6 +32,9 @@ COOKIE_MAX_AGE = 60 * 60 * 24 * 365
 # article means archiving it, so "Archive" is also where read articles live.
 FOLDERS = {"unread": "Unread", "archive": "Archive"}
 
+# How long the "Archived … Undo" banner stays before hiding itself.
+UNDO_SECONDS = 10
+
 # Articles sent to the library per request (split into screens in the browser).
 LIBRARY_BATCH = 50
 
@@ -90,6 +93,7 @@ def create_app() -> Flask:
             "reading_options": options,
             "reading_classes": " ".join(f"rs-{k}-{v}" for k, v in options.items()),
             "pop_undo": _pop_undo,
+            "undo_seconds": UNDO_SECONDS,
         }
 
     def _parse_progress(value) -> float:
@@ -372,6 +376,40 @@ def create_app() -> Flask:
         if then == "next":
             return _go_to_next(next_bookmark)
         return redirect(url_for("articles"))
+
+    @app.route("/articles/<int:bookmark_id>/delete", methods=["POST"])
+    def delete(bookmark_id: int):
+        maybe_redirect = _login_required()
+        if maybe_redirect is not None:
+            return maybe_redirect
+
+        title = (request.form.get("title") or "")[:120]
+        back = _folder_arg(request.form.get("back"))
+        try:
+            page = max(1, int(request.form.get("page") or 1))
+        except ValueError:
+            page = 1
+
+        # Deleting can't be undone, so it needs confirming. The Delete buttons
+        # ask for a second tap and then send confirm=1; without that (e.g. no
+        # JavaScript) show a confirmation page instead.
+        if request.form.get("confirm") != "1":
+            return render_template(
+                "delete_confirm.html",
+                bookmark_id=bookmark_id,
+                title=title,
+                back=back,
+                page=page,
+            )
+
+        creds = _get_creds()
+        assert creds is not None
+        try:
+            _get_client().delete(creds, bookmark_id)
+            flash(f"Deleted “{title}”." if title else "Article deleted.")
+        except InstapaperError as exc:
+            flash(str(exc))
+        return redirect(_library_url(back, page))
 
     @app.route("/articles/<int:bookmark_id>/unarchive", methods=["POST"])
     def unarchive(bookmark_id: int):

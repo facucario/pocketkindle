@@ -123,6 +123,24 @@ h1, h2, h3 {
   font-size: 1.25rem;
 }
 
+/* Destructive actions. E-ink has no colour, so they're marked by weight:
+   bold text and a thick border; armed (waiting for the second tap) they
+   turn solid. */
+.btn-danger {
+  font-weight: bold;
+  border-width: 2px;
+  line-height: 2rem;
+}
+
+.btn-small.btn-danger {
+  line-height: 1.7rem;
+}
+
+.btn-danger.is-armed {
+  background: #111111;
+  color: #ffffff;
+}
+
 .btn[disabled],
 .btn-disabled {
   color: #aaaaaa;
@@ -261,6 +279,20 @@ h1, h2, h3 {
 .item-action {
   flex: 0 0 auto;
   margin: 0;
+}
+
+/* Archive tab: Move to Unread above Delete, same width. */
+.item-actions form {
+  margin: 0;
+}
+
+.item-actions .btn {
+  display: block;
+  width: 100%;
+}
+
+.item-actions form + form {
+  margin-top: 0.4rem;
 }
 
 .empty {
@@ -943,4 +975,11 @@ input[type="password"] {
 .rs-theme-dark .tab.is-on {
   background: #eeeeee;
   color: #000000;
+}
+
+/* Delete buttons, dark theme. */
+.rs-theme-dark .btn-danger.is-armed,
+.rs-theme-dark .reader .finish .btn-danger.is-armed {
+  background-color: #eeeeee !important;
+  color: #000000 !important;
 }

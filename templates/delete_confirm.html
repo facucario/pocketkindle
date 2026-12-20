@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+
+{% block title %}PocketKindle – Delete article{% endblock %}
+
+{% block content %}
+  <section class="panel">
+    <h2 class="panel-title">Delete this article?</h2>
+    {% if title %}
+      <p class="intro"><strong>{{ title }}</strong></p>
+    {% endif %}
+    <p class="hint">It will be removed from your Instapaper account permanently. This can't be undone.</p>
+  </section>
+
+  <form method="post" action="{{ url_for('delete', bookmark_id=bookmark_id) }}">
+    <input type="hidden" name="title" value="{{ title }}">
+    <input type="hidden" name="back" value="{{ back }}">
+    <input type="hidden" name="page" value="{{ page }}">
+    <input type="hidden" name="confirm" value="1">
+    <button type="submit" class="btn btn-danger btn-block">Delete permanently</button>
+  </form>
+  <p></p>
+  <a class="btn btn-block" href="{{ library_url(back, page) }}">Cancel</a>
+{% endblock %}

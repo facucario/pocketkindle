@@ -150,6 +150,10 @@
     return true;
   }
 
+  // The base page's timer calls this when the Undo banner times out, so the
+  // page re-flows into the freed space without losing your place.
+  window.pkHideBanner = function () { hideBanners(); };
+
   // Taps on links and the end-of-article buttons shouldn't turn the page.
   function isControl(el) {
     while (el && el !== viewport) {
