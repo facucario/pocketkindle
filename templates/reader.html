@@ -7,13 +7,46 @@
 {% block body_class %}reader-page{% if reading_mode == 'paged' %} reader-paged{% endif %}{% endblock %}
 
 {% block bar %}
-  <header class="bar" id="pk-bar">
-    <a class="btn btn-small" href="{{ url_for('articles') }}">← Library</a>
-    <span class="bar-actions">
-      <button type="button" class="btn btn-small btn-icon" id="pk-font-dec" aria-label="Smaller text">A−</button>
-      <button type="button" class="btn btn-small btn-icon btn-icon-big" id="pk-font-inc" aria-label="Larger text">A+</button>
-    </span>
-  </header>
+  {#
+    In page mode this is an overlay, like the Kindle's own toolbar: hidden
+    while reading, shown by tapping the top or the centre of the page.
+  #}
+  <div class="pk-chrome" id="pk-chrome">
+    <header class="bar" id="pk-bar">
+      <a class="btn btn-small" href="{{ url_for('articles') }}">← Library</a>
+      <span class="pk-bar-title">{{ article_title }}</span>
+      <button type="button" class="btn btn-small btn-icon" id="pk-aa" aria-label="Reading settings" aria-expanded="false">Aa</button>
+    </header>
+
+    <div class="pk-panel" id="pk-panel">
+      <div class="pk-row">
+        <span class="pk-row-label">Text size</span>
+        <span class="seg">
+          <button type="button" class="seg-btn" id="pk-font-dec" aria-label="Smaller text">A−</button>
+          <span class="seg-value" id="pk-size">{{ font_level + 1 }} of {{ font_sizes|length }}</span>
+          <button type="button" class="seg-btn seg-btn-big" id="pk-font-inc" aria-label="Larger text">A+</button>
+        </span>
+      </div>
+      {% for name, label, options in [
+        ('theme', 'Theme', [('light', 'Light'), ('dark', 'Dark')]),
+        ('family', 'Typeface', [('sans', 'Sans-serif'), ('serif', 'Serif')]),
+        ('spacing', 'Line spacing', [('compact', 'Compact'), ('normal', 'Normal'), ('relaxed', 'Relaxed')]),
+        ('margin', 'Margins', [('narrow', 'Narrow'), ('normal', 'Normal'), ('wide', 'Wide')]),
+      ] %}
+        <div class="pk-row">
+          <span class="pk-row-label">{{ label }}</span>
+          <span class="seg">
+            {% for value, text in options %}
+              <button type="button"
+                      class="seg-btn{% if reading_options[name] == value %} is-on{% endif %}{% if name == 'family' %} seg-{{ value }}{% endif %}"
+                      data-setting="{{ name }}" data-value="{{ value }}">{{ text }}</button>
+            {% endfor %}
+          </span>
+        </div>
+      {% endfor %}
+      <a class="pk-more" href="{{ url_for('settings') }}">More settings</a>
+    </div>
+  </div>
 {% endblock %}
 
 {% block content %}

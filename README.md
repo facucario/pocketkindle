@@ -38,11 +38,14 @@ A lightweight Kindle-friendly web app to read your Instapaper articles.
 
 ## Reading
 
-- **Pages mode** (default): the article is laid out to fill the screen, one
-  page at a time. Tap the left third of the screen to go back and anywhere
-  else to go forward (arrow keys and swipes work too). Your page is
-  remembered per article on each device.
-- **A− / A+** in the reader toolbar change the text size; the page is
-  re-laid out and stays on the paragraph you were reading. The size is
-  also available in Settings.
+- **Pages mode** (default): the article fills the whole screen, one page at
+  a time, like a Kindle book. Tap the left third to go back and the right
+  side to go forward (arrow keys and swipes work too).
+- **Toolbar**: tap the top of the page or its centre to show it; tap the
+  page again to hide it. It has the way back to the library and an **Aa**
+  button with text size, theme (light/dark), typeface, line spacing and
+  margins. Changes apply straight away and keep your place.
+- **Progress** is saved to Instapaper, so you pick up where you left off on
+  any device. The last page has Archive & next / Archive / Next buttons,
+  and archiving can be undone.
 - **Scroll mode** shows the whole article on one long page.

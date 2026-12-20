@@ -501,7 +501,143 @@ input[type="password"] {
   padding-right: 2.2rem;
 }
 
+/* ---------- Reader toolbar and Aa panel ---------- */
+
+.pk-bar-title {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0 0.6rem;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  text-align: center;
+  font-size: 0.85rem;
+  color: #555555;
+}
+
+.pk-panel {
+  display: none;
+  padding: 0.2rem 0 0.6rem;
+  margin-bottom: 1rem;
+  border-bottom: 2px solid #111111;
+}
+
+.pk-panel-open .pk-panel {
+  display: block;
+}
+
+.pk-row {
+  margin-bottom: 0.7rem;
+}
+
+.pk-row-label {
+  display: block;
+  margin-bottom: 0.3rem;
+  font-size: 0.85rem;
+  font-weight: bold;
+}
+
+/* Segmented control: a row of joined buttons, the chosen one filled. */
+.seg {
+  display: flex;
+}
+
+.seg-btn {
+  flex: 1 1 0;
+  min-width: 0;
+  height: 2.4rem;
+  margin: 0 0 0 -1px;
+  padding: 0 0.3rem;
+  font-family: inherit;
+  font-size: 0.9rem;
+  color: #111111;
+  background: #ffffff;
+  border: 1px solid #111111;
+  border-radius: 0;
+  cursor: pointer;
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.seg-btn:first-child {
+  margin-left: 0;
+  border-radius: 0.3rem 0 0 0.3rem;
+}
+
+.seg-btn:last-child {
+  border-radius: 0 0.3rem 0.3rem 0;
+}
+
+.seg-btn.is-on {
+  background: #111111;
+  color: #ffffff;
+}
+
+.seg-btn[disabled] {
+  color: #aaaaaa;
+}
+
+.seg-btn-big {
+  font-size: 1.2rem;
+}
+
+.seg-serif {
+  font-family: Georgia, "Times New Roman", serif;
+}
+
+.seg-value {
+  flex: 1.4 1 0;
+  height: 2.4rem;
+  line-height: 2.4rem;
+  box-sizing: border-box;
+  text-align: center;
+  font-size: 0.85rem;
+  border-top: 1px solid #111111;
+  border-bottom: 1px solid #111111;
+}
+
+.seg-value + .seg-btn {
+  margin-left: 0;
+}
+
+.pk-more {
+  display: block;
+  margin-top: 0.2rem;
+  font-size: 0.85rem;
+  text-align: center;
+}
+
 /* ---------- Paged mode (only once reader.js has taken over) ---------- */
+
+/* The toolbar floats over the page and is hidden until you tap the top or
+   centre, so pages get the whole screen. */
+.pk-js .reader-paged .pk-chrome {
+  display: none;
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 10;
+  max-height: 100%;
+  overflow-y: auto;
+  box-sizing: border-box;
+  padding: 0.5rem 1rem 0;
+  background: #ffffff;
+}
+
+.pk-js .reader-paged.pk-chrome-on .pk-chrome {
+  display: block;
+}
+
+.pk-js .reader-paged .pk-chrome .bar {
+  margin-bottom: 0;
+}
+
+.pk-js .reader-paged .pk-panel {
+  margin-bottom: 0;
+  padding-top: 0.8rem;
+}
+
 
 .pk-js .reader-paged {
   overflow: hidden;
@@ -709,4 +845,36 @@ input[type="password"] {
 .rs-theme-dark .reader .finish .btn-primary {
   background-color: #eeeeee !important;
   color: #000000 !important;
+}
+
+/* Reader toolbar and Aa panel, dark theme. */
+.rs-theme-dark .pk-bar-title {
+  color: #aaaaaa;
+}
+
+.pk-js .rs-theme-dark.reader-paged .pk-chrome {
+  background: #000000;
+}
+
+.rs-theme-dark .pk-panel {
+  border-color: #eeeeee;
+}
+
+.rs-theme-dark .seg-btn {
+  background: #000000;
+  color: #eeeeee;
+  border-color: #eeeeee;
+}
+
+.rs-theme-dark .seg-btn.is-on {
+  background: #eeeeee;
+  color: #000000;
+}
+
+.rs-theme-dark .seg-btn[disabled] {
+  color: #666666;
+}
+
+.rs-theme-dark .seg-value {
+  border-color: #eeeeee;
 }

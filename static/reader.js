@@ -41,6 +41,24 @@
     try { return window.localStorage.getItem(key); } catch (e) { return null; }
   }
 
+  // classList isn't available on older Kindle browsers.
+  function hasClass(el, name) {
+    return (' ' + el.className + ' ').indexOf(' ' + name + ' ') !== -1;
+  }
+
+  function addClass(el, name) {
+    if (!hasClass(el, name)) el.className += ' ' + name;
+  }
+
+  function removeClass(el, name) {
+    el.className = (' ' + el.className + ' ').replace(' ' + name + ' ', ' ')
+      .replace(/^\s+|\s+$/g, '');
+  }
+
+  function setCookie(name, value) {
+    document.cookie = name + '=' + value + '; path=/; max-age=31536000; samesite=lax';
+  }
+
   function setStyle(el, prop, value) {
     // Set both prefixed and unprefixed versions.
     el.style[prop] = value;
@@ -105,12 +123,12 @@
 
   function next() {
     if (hideBanners()) return;
-    if (page < pages - 1) { page++; show(); }
+    if (page < pages - 1) { page++; keptAnchor = null; show(); }
   }
 
   function prev() {
     if (hideBanners()) return;
-    if (page > 0) { page--; show(); }
+    if (page > 0) { page--; keptAnchor = null; show(); }
   }
 
   // Messages above the article (like "Archived … Undo") take reading space,
@@ -147,16 +165,64 @@
 
   var BLOCKS = 'p,h1,h2,h3,h4,h5,h6,li,blockquote,pre,figure,img,table';
 
+  function pageOfRect(rect) {
+    return Math.floor((rect.left - reader.getBoundingClientRect().left + 1) / stride);
+  }
+
   function pageOf(el) {
     var rects = el.getClientRects();
     if (!rects.length) return -1;
-    return Math.floor((rects[0].left - reader.getBoundingClientRect().left + 1) / stride);
+    return pageOfRect(rects[0]);
   }
 
-  // The block at the top of the current page: the last one that starts
-  // before this page, or right at its top edge.
-  function findAnchor() {
-    if (!paged || !reader.querySelectorAll) return null;
+  // The exact spot in the text at the top-left of the page (a text node and
+  // an offset into it), so after re-flowing we can go to the page that has
+  // that same word. Needs caretRangeFromPoint / caretPositionFromPoint.
+  function findTextAnchor() {
+    if (!document.caretRangeFromPoint && !document.caretPositionFromPoint) return null;
+    var chrome = document.getElementById('pk-chrome');
+    var oldVisibility = chrome ? chrome.style.visibility : '';
+    if (chrome) chrome.style.visibility = 'hidden'; // don't hit the toolbar
+    var rect = viewport.getBoundingClientRect();
+    var found = null;
+    // Walk down the left edge until we land on text (skipping gaps
+    // between paragraphs, images, etc.).
+    for (var y = rect.top + 3; y < rect.top + rect.height * 0.5 && !found; y += 8) {
+      for (var x = rect.left + 2; x < rect.left + 60 && !found; x += 12) {
+        var node = null, offset = 0;
+        if (document.caretRangeFromPoint) {
+          var r = document.caretRangeFromPoint(x, y);
+          if (r) { node = r.startContainer; offset = r.startOffset; }
+        } else {
+          var pos = document.caretPositionFromPoint(x, y);
+          if (pos) { node = pos.offsetNode; offset = pos.offset; }
+        }
+        if (node && node.nodeType === 3 && reader.contains(node)) found = { node: node, offset: offset };
+      }
+    }
+    if (chrome) chrome.style.visibility = oldVisibility;
+    return found;
+  }
+
+  function pageOfTextAnchor(a) {
+    try {
+      var range = document.createRange();
+      var len = a.node.nodeValue.length;
+      var start = Math.min(a.offset, Math.max(0, len - 1));
+      range.setStart(a.node, start);
+      range.setEnd(a.node, Math.min(len, start + 1));
+      var rects = range.getClientRects();
+      if (!rects.length) return -1;
+      return pageOfRect(rects[0]);
+    } catch (e) {
+      return -1;
+    }
+  }
+
+  // Fallback: the block at the top of the current page — the last one that
+  // starts before this page, or right at its top edge.
+  function findBlockAnchor() {
+    if (!reader.querySelectorAll) return null;
     var els = reader.querySelectorAll(BLOCKS);
     var topEdge = viewport.getBoundingClientRect().top + 2;
     var anchor = null;
@@ -170,18 +236,26 @@
     return anchor;
   }
 
-  // Apply a change that re-flows the text, then return to the paragraph
-  // that was at the top of the page.
+  // Apply a change that re-flows the text, then go to the page that has the
+  // words that were at the top of the screen.
+  //
+  // The spot is remembered until the next page turn: after a re-flow those
+  // words can sit lower on the page, and anchoring the next change to the
+  // new top would creep backwards with every tweak.
+  var keptAnchor = null;
+
   function relayoutKeepingPlace(change) {
     if (!paged) { change(); return; }
     var fraction = currentFraction();
-    var anchor = findAnchor();
+    var textAnchor = keptAnchor || findTextAnchor();
+    keptAnchor = textAnchor;
+    var blockAnchor = textAnchor ? null : findBlockAnchor();
     change();
     layout(fraction);
-    if (anchor) {
-      var p = pageOf(anchor);
-      if (p >= 0 && p < pages) { page = p; show(); }
-    }
+    var p = -1;
+    if (textAnchor) p = pageOfTextAnchor(textAnchor);
+    else if (blockAnchor) p = pageOf(blockAnchor);
+    if (p >= 0 && p < pages) { page = p; show(); }
   }
 
   function setFont(level) {
@@ -190,7 +264,7 @@
     relayoutKeepingPlace(function () {
       fontLevel = level;
       reader.style.fontSize = sizes[level] + 'em';
-      document.cookie = 'pk_font=' + level + '; path=/; max-age=31536000; samesite=lax';
+      setCookie('pk_font', level);
       updateFontButtons();
     });
   }
@@ -200,6 +274,8 @@
     var inc = document.getElementById('pk-font-inc');
     if (dec) dec.disabled = fontLevel <= 0;
     if (inc) inc.disabled = fontLevel >= sizes.length - 1;
+    var label = document.getElementById('pk-size');
+    if (label) label.innerHTML = (fontLevel + 1) + ' of ' + sizes.length;
   }
 
   var decBtn = document.getElementById('pk-font-dec');
@@ -207,6 +283,74 @@
   if (decBtn) decBtn.onclick = function () { setFont(fontLevel - 1); };
   if (incBtn) incBtn.onclick = function () { setFont(fontLevel + 1); };
   updateFontButtons();
+
+  // ---------- toolbar and Aa panel ----------
+
+  var aaBtn = document.getElementById('pk-aa');
+
+  function chromeVisible() {
+    return hasClass(body, 'pk-chrome-on');
+  }
+
+  function showChrome() {
+    addClass(body, 'pk-chrome-on');
+  }
+
+  function hideChrome() {
+    removeClass(body, 'pk-chrome-on');
+    closePanel();
+  }
+
+  function openPanel() {
+    addClass(body, 'pk-panel-open');
+    if (aaBtn) aaBtn.setAttribute('aria-expanded', 'true');
+  }
+
+  function closePanel() {
+    removeClass(body, 'pk-panel-open');
+    if (aaBtn) aaBtn.setAttribute('aria-expanded', 'false');
+  }
+
+  if (aaBtn) {
+    aaBtn.onclick = function () {
+      if (hasClass(body, 'pk-panel-open')) closePanel(); else openPanel();
+    };
+  }
+
+  // Theme, typeface, spacing and margins: same cookies as the Settings page,
+  // applied straight away as classes on <body>.
+  function setOption(name, value, button) {
+    var prefix = 'rs-' + name + '-';
+    if (hasClass(body, prefix + value)) return;
+    var apply = function () {
+      var parts = body.className.split(/\s+/);
+      var kept = [];
+      for (var n = 0; n < parts.length; n++) {
+        if (parts[n] && parts[n].indexOf(prefix) !== 0) kept.push(parts[n]);
+      }
+      kept.push(prefix + value);
+      body.className = kept.join(' ');
+    };
+    setCookie('pk_' + name, value);
+    // The theme only changes colours; everything else re-flows the text.
+    if (name === 'theme') apply(); else relayoutKeepingPlace(apply);
+
+    var siblings = button.parentNode.getElementsByTagName('button');
+    for (var n = 0; n < siblings.length; n++) removeClass(siblings[n], 'is-on');
+    addClass(button, 'is-on');
+  }
+
+  var panel = document.getElementById('pk-panel');
+  if (panel) {
+    var optionBtns = panel.getElementsByTagName('button');
+    for (var b = 0; b < optionBtns.length; b++) {
+      if (optionBtns[b].getAttribute('data-setting')) {
+        optionBtns[b].onclick = function () {
+          setOption(this.getAttribute('data-setting'), this.getAttribute('data-value'), this);
+        };
+      }
+    }
+  }
 
   // ---------- reading position (this device + Instapaper) ----------
 
@@ -299,14 +443,27 @@
 
   document.documentElement.className += ' pk-js';
 
-  // Tap zones: left third goes back, the rest goes forward (like a Kindle).
+  // Tap zones, like a Kindle:
+  //   top strip or centre  -> show the toolbar
+  //   left third           -> previous page
+  //   anywhere else        -> next page
+  // While the toolbar is showing, any tap on the page just hides it.
   viewport.onclick = function (e) {
     e = e || window.event;
     var target = e.target || e.srcElement;
     if (isControl(target)) return; // let links and buttons work
+    if (chromeVisible()) { hideChrome(); return; }
     var rect = viewport.getBoundingClientRect();
-    var x = e.clientX - rect.left;
-    if (x < rect.width / 3) prev(); else next();
+    var x = (e.clientX - rect.left) / rect.width;
+    var y = (e.clientY - rect.top) / rect.height;
+    var inTop = y < 0.15;
+    var inCentre = x > 1 / 3 && x < 2 / 3 && y > 0.3 && y < 0.7;
+    if (inTop || inCentre) {
+      hideBanners();
+      showChrome();
+      return;
+    }
+    if (x < 1 / 3) prev(); else next();
   };
 
   // Swipes, for touch screens that support them.
@@ -326,6 +483,7 @@
     touchX = null;
     if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy)) {
       e.preventDefault(); // swallow the click that would follow
+      hideChrome();
       if (dx < 0) next(); else prev();
     }
   }, false);
@@ -333,6 +491,11 @@
   document.onkeydown = function (e) {
     e = e || window.event;
     var k = e.keyCode;
+    if (k === 27) { hideChrome(); return false; }   // Esc
+    if (k === 77) {                                 // M toggles the toolbar
+      if (chromeVisible()) hideChrome(); else showChrome();
+      return false;
+    }
     if (k === 39 || k === 34 || k === 32 || k === 40) { next(); return false; }
     if (k === 37 || k === 33 || k === 38) { prev(); return false; }
   };
