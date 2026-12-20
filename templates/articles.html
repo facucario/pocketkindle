@@ -13,9 +13,9 @@
   {% if bookmarks %}
     <ul class="list">
       {% for b in bookmarks %}
-        {% set meta = [b.url|domain, b.time|saved_date]|select|join(' · ') %}
+        {% set meta = [b.url|domain, b.time|saved_date, b.progress|progress_label]|select|join(' · ') %}
         <li class="item">
-          <a class="item-link" href="{{ url_for('read', bookmark_id=b.bookmark_id, title=b.title, source=b.url|default('', true), saved=b.time|default('', true)) }}">
+          <a class="item-link" href="{{ read_url(b) }}">
             <span class="item-title">{{ b.title or "(Untitled)" }}</span>
             {% if meta %}
               <span class="item-meta">{{ meta }}</span>
@@ -25,6 +25,7 @@
             {% endif %}
           </a>
           <form method="post" action="{{ url_for('archive', bookmark_id=b.bookmark_id) }}" class="item-action">
+            <input type="hidden" name="title" value="{{ b.title }}">
             <button type="submit" class="btn btn-small">Archive</button>
           </form>
         </li>

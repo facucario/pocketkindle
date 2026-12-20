@@ -6,7 +6,7 @@
     {% block viewport %}<meta name="viewport" content="width=device-width, initial-scale=1">{% endblock %}
     <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
   </head>
-  <body class="page {% block body_class %}{% endblock %}">
+  <body class="page {{ reading_classes }} {% block body_class %}{% endblock %}">
     <main class="main">
       {% block bar %}
         <header class="bar">
@@ -23,6 +23,16 @@
           {% endif %}
         </header>
       {% endblock %}
+
+      {% set undo = pop_undo() %}
+      {% if undo %}
+        <div class="flash flash-undo">
+          <p>Archived{% if undo.title %} “{{ undo.title }}”{% endif %}.</p>
+          <form method="post" action="{{ url_for('unarchive', bookmark_id=undo.bookmark_id) }}">
+            <button type="submit" class="btn btn-small">Undo</button>
+          </form>
+        </div>
+      {% endif %}
 
       {% with messages = get_flashed_messages() %}
         {% if messages %}

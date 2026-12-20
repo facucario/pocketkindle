@@ -17,6 +17,52 @@
     </section>
 
     <section class="panel">
+      <h2 class="panel-title">Page style</h2>
+
+      <div class="panel-group">
+        <p class="panel-sub">Typeface</p>
+        <div class="tiles">
+          {% for value, label, font in [('sans', 'Sans-serif', '-apple-system, Helvetica, Arial, sans-serif'), ('serif', 'Serif', 'Georgia, serif')] %}
+            <label class="choice">
+              <input type="radio" name="family" value="{{ value }}" {% if reading_options.family == value %}checked{% endif %}>
+              <span class="choice-box" style="font-family: {{ font }}">{{ label }}</span>
+            </label>
+          {% endfor %}
+        </div>
+      </div>
+
+      <div class="panel-group">
+        <p class="panel-sub">Line spacing</p>
+        <div class="tiles">
+          {% for value, label, gap in [('compact', 'Compact', 3), ('normal', 'Normal', 5), ('relaxed', 'Relaxed', 8)] %}
+            <label class="choice">
+              <input type="radio" name="spacing" value="{{ value }}" {% if reading_options.spacing == value %}checked{% endif %}>
+              <span class="choice-box">
+                {{ label }}
+                <span class="demo-lines">{% for _ in range(3) %}<i style="margin-bottom: {{ gap }}px"></i>{% endfor %}</span>
+              </span>
+            </label>
+          {% endfor %}
+        </div>
+      </div>
+
+      <div class="panel-group">
+        <p class="panel-sub">Margins</p>
+        <div class="tiles">
+          {% for value, label, width in [('narrow', 'Narrow', 3.2), ('normal', 'Normal', 2.6), ('wide', 'Wide', 1.8)] %}
+            <label class="choice">
+              <input type="radio" name="margin" value="{{ value }}" {% if reading_options.margin == value %}checked{% endif %}>
+              <span class="choice-box">
+                {{ label }}
+                <span class="demo-lines" style="width: {{ width }}rem">{% for _ in range(3) %}<i style="margin-bottom: 4px"></i>{% endfor %}</span>
+              </span>
+            </label>
+          {% endfor %}
+        </div>
+      </div>
+    </section>
+
+    <section class="panel">
       <h2 class="panel-title">Reading mode</h2>
       <label class="choice">
         <input type="radio" name="reading_mode" value="paged" {% if reading_mode == 'paged' %}checked{% endif %}>

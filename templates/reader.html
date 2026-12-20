@@ -22,7 +22,10 @@
              style="font-size: {{ font_size_em }}em"
              data-bookmark-id="{{ bookmark_id }}"
              data-font-level="{{ font_level }}"
-             data-font-sizes="{{ font_sizes|join(',') }}">
+             data-font-sizes="{{ font_sizes|join(',') }}"
+             data-progress="{{ progress }}"
+             data-progress-ts="{{ progress_ts }}"
+             data-progress-url="{{ url_for('save_progress', bookmark_id=bookmark_id) }}">
       {% if article_title %}
         <h1 class="title">{{ article_title }}</h1>
       {% endif %}
@@ -30,6 +33,20 @@
         <p class="article-meta">{{ article_meta }}</p>
       {% endif %}
       {{ article_html|safe }}
+      <div class="finish" id="pk-finish">
+        <p class="finish-title">End of article</p>
+        <form method="post" action="{{ url_for('archive', bookmark_id=bookmark_id) }}">
+          <input type="hidden" name="title" value="{{ article_title }}">
+          <input type="hidden" name="then" value="next">
+          <button type="submit" class="btn btn-primary btn-block">Archive &amp; next article</button>
+        </form>
+        <form method="post" action="{{ url_for('archive', bookmark_id=bookmark_id) }}">
+          <input type="hidden" name="title" value="{{ article_title }}">
+          <input type="hidden" name="then" value="library">
+          <button type="submit" class="btn btn-block">Archive &amp; back to library</button>
+        </form>
+        <a class="btn btn-block" href="{{ url_for('next_article', bookmark_id=bookmark_id) }}">Next article, keep this one</a>
+      </div>
       <div class="pk-end" id="pk-end"></div>
     </article>
   </div>

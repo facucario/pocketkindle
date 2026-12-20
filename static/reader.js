@@ -19,6 +19,7 @@
   var pageLabel = document.getElementById('pk-page');
   var endMarker = document.getElementById('pk-end');
   var bookmarkId = reader.getAttribute('data-bookmark-id');
+  var progressUrl = reader.getAttribute('data-progress-url');
 
   var sizes = reader.getAttribute('data-font-sizes').split(',');
   for (var i = 0; i < sizes.length; i++) sizes[i] = parseFloat(sizes[i]);
@@ -85,33 +86,61 @@
     pages = Math.max(1, Math.floor((endLeft + 1) / stride) + 1);
 
     page = Math.min(pages - 1, Math.max(0, Math.floor(fraction * pages + 0.0001)));
-    show();
+    show(false);
   }
 
-  function show() {
+  // save: false when only re-drawing (first load, rotation), so opening an
+  // article doesn't overwrite the saved position before you've read anything.
+  function show(save) {
     reader.style.left = (-page * stride) + 'px';
     if (pageLabel) {
       var left = pages - page - 1;
       pageLabel.innerHTML = (page + 1) + ' of ' + pages +
         (left > 0 ? ' · ' + left + (left === 1 ? ' page left' : ' pages left') : ' · end');
     }
-    store('pk_pos_' + bookmarkId, String(currentFraction()));
+    if (save === false) return;
+    // Reaching the last page counts as finished.
+    savePosition(page >= pages - 1 && pages > 1 ? 1 : currentFraction());
   }
 
   function next() {
+    if (hideBanners()) return;
     if (page < pages - 1) { page++; show(); }
   }
 
   function prev() {
+    if (hideBanners()) return;
     if (page > 0) { page--; show(); }
   }
 
-  function closestLink(el) {
-    while (el && el !== reader) {
-      if (el.tagName && el.tagName.toLowerCase() === 'a' && el.getAttribute('href')) return el;
+  // Messages above the article (like "Archived … Undo") take reading space,
+  // so they go away on the first page turn. Returns true if it hid any; the
+  // page is re-laid out in place and that tap doesn't also turn the page.
+  var bannersHidden = false;
+  function hideBanners() {
+    if (bannersHidden) return false;
+    bannersHidden = true;
+    var all = document.getElementsByTagName('div');
+    var found = [];
+    for (var n = 0; n < all.length; n++) {
+      if ((' ' + all[n].className + ' ').indexOf(' flash ') !== -1) found.push(all[n]);
+    }
+    if (!found.length) return false;
+    relayoutKeepingPlace(function () {
+      for (var m = 0; m < found.length; m++) found[m].style.display = 'none';
+    });
+    return true;
+  }
+
+  // Taps on links and the end-of-article buttons shouldn't turn the page.
+  function isControl(el) {
+    while (el && el !== viewport) {
+      var tag = el.tagName ? el.tagName.toLowerCase() : '';
+      if (tag === 'a' && el.getAttribute('href')) return true;
+      if (tag === 'button' || tag === 'input' || tag === 'select' || tag === 'label') return true;
       el = el.parentNode;
     }
-    return null;
+    return false;
   }
 
   // ---------- font size ----------
@@ -141,20 +170,29 @@
     return anchor;
   }
 
-  function setFont(level) {
-    level = Math.max(0, Math.min(sizes.length - 1, level));
-    if (level === fontLevel) return;
+  // Apply a change that re-flows the text, then return to the paragraph
+  // that was at the top of the page.
+  function relayoutKeepingPlace(change) {
+    if (!paged) { change(); return; }
     var fraction = currentFraction();
     var anchor = findAnchor();
-    fontLevel = level;
-    reader.style.fontSize = sizes[level] + 'em';
-    document.cookie = 'pk_font=' + level + '; path=/; max-age=31536000; samesite=lax';
-    updateFontButtons();
+    change();
     layout(fraction);
     if (anchor) {
       var p = pageOf(anchor);
       if (p >= 0 && p < pages) { page = p; show(); }
     }
+  }
+
+  function setFont(level) {
+    level = Math.max(0, Math.min(sizes.length - 1, level));
+    if (level === fontLevel) return;
+    relayoutKeepingPlace(function () {
+      fontLevel = level;
+      reader.style.fontSize = sizes[level] + 'em';
+      document.cookie = 'pk_font=' + level + '; path=/; max-age=31536000; samesite=lax';
+      updateFontButtons();
+    });
   }
 
   function updateFontButtons() {
@@ -170,7 +208,92 @@
   if (incBtn) incBtn.onclick = function () { setFont(fontLevel + 1); };
   updateFontButtons();
 
-  if (!paged) return;
+  // ---------- reading position (this device + Instapaper) ----------
+
+  function now() {
+    return Math.floor(new Date().getTime() / 1000);
+  }
+
+  var lastSent = null;
+  var syncTimer = null;
+  var pending = null;
+
+  function savePosition(fraction) {
+    fraction = Math.round(fraction * 10000) / 10000;
+    var ts = now();
+    store('pk_pos_' + bookmarkId, fraction + '|' + ts);
+    if (fraction === lastSent) return;
+    pending = { f: fraction, t: ts };
+    // Wait for a pause in page turning so we don't call Instapaper on
+    // every tap.
+    if (syncTimer) clearTimeout(syncTimer);
+    syncTimer = setTimeout(sendPosition, 2500);
+  }
+
+  function sendPosition(onUnload) {
+    if (syncTimer) { clearTimeout(syncTimer); syncTimer = null; }
+    if (!pending || !progressUrl) return;
+    var body = 'progress=' + pending.f + '&ts=' + pending.t;
+    lastSent = pending.f;
+    pending = null;
+    if (onUnload === true && navigator.sendBeacon && window.Blob) {
+      navigator.sendBeacon(progressUrl, new Blob([body], { type: 'application/x-www-form-urlencoded' }));
+      return;
+    }
+    try {
+      var xhr = new XMLHttpRequest();
+      xhr.open('POST', progressUrl, true);
+      xhr.setRequestHeader('Content-Type', 'application/x-www-form-urlencoded');
+      xhr.send(body);
+    } catch (e) {}
+  }
+
+  function flushOnLeave() { sendPosition(true); }
+  if (window.addEventListener) {
+    window.addEventListener('pagehide', flushOnLeave, false);
+    window.addEventListener('beforeunload', flushOnLeave, false);
+  }
+
+  // Where to start: this device's saved place or Instapaper's, whichever was
+  // saved more recently. Instapaper's comes from other devices and apps.
+  function startPosition() {
+    var local = { f: 0, t: 0 };
+    var raw = load('pk_pos_' + bookmarkId);
+    if (raw) {
+      var bits = String(raw).split('|');
+      local.f = parseFloat(bits[0]) || 0;
+      local.t = parseInt(bits[1], 10) || 0;
+    }
+    var remote = {
+      f: parseFloat(reader.getAttribute('data-progress')) || 0,
+      t: parseInt(reader.getAttribute('data-progress-ts'), 10) || 0
+    };
+    var best = remote.f > 0 && remote.t > local.t ? remote : local;
+    lastSent = remote.f;
+    // A finished article opens at the start again rather than on its last page.
+    if (best.f >= 0.98) return 0;
+    return Math.max(0, Math.min(1, best.f));
+  }
+
+  if (!paged) {
+    // Scroll mode: same idea, using how far down the page you are.
+    var scrollable = function () {
+      return Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+    };
+    var startAt = startPosition();
+    if (startAt > 0) window.scrollTo(0, Math.round(startAt * scrollable()));
+    var scrollTimer = null;
+    // Attach after the jump above, so it isn't counted as reading.
+    setTimeout(function () { window.onscroll = onScroll; }, 500);
+    var onScroll = function () {
+      if (scrollTimer) clearTimeout(scrollTimer);
+      scrollTimer = setTimeout(function () {
+        var y = window.pageYOffset || document.documentElement.scrollTop || 0;
+        savePosition(Math.min(1, y / scrollable()));
+      }, 300);
+    };
+    return;
+  }
 
   // ---------- paged mode setup ----------
 
@@ -180,7 +303,7 @@
   viewport.onclick = function (e) {
     e = e || window.event;
     var target = e.target || e.srcElement;
-    if (closestLink(target)) return; // let links in the article work
+    if (isControl(target)) return; // let links and buttons work
     var rect = viewport.getBoundingClientRect();
     var x = e.clientX - rect.left;
     if (x < rect.width / 3) prev(); else next();
@@ -229,7 +352,5 @@
     }
   }
 
-  // Start where the reader left off on this device.
-  var saved = parseFloat(load('pk_pos_' + bookmarkId));
-  layout(saved > 0 && saved < 1 ? saved : 0);
+  layout(startPosition());
 })();
