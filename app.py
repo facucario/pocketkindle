@@ -21,6 +21,7 @@ FONT_COOKIE = "pk_font"
 # first value is the default. The chosen values become classes on <body>
 # (e.g. "rs-family-serif"), which the stylesheet uses.
 READING_OPTIONS = {
+    "theme": ["light", "dark"],
     "family": ["sans", "serif"],
     "spacing": ["normal", "compact", "relaxed"],
     "margin": ["normal", "narrow", "wide"],

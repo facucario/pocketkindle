@@ -20,6 +20,21 @@
       <h2 class="panel-title">Page style</h2>
 
       <div class="panel-group">
+        <p class="panel-sub">Theme</p>
+        <div class="tiles">
+          {% for value, label in [('light', 'Light'), ('dark', 'Dark')] %}
+            <label class="choice">
+              <input type="radio" name="theme" value="{{ value }}" {% if reading_options.theme == value %}checked{% endif %}>
+              <span class="choice-box">
+                {{ label }}
+                <span class="theme-demo theme-demo-{{ value }}">Aa</span>
+              </span>
+            </label>
+          {% endfor %}
+        </div>
+      </div>
+
+      <div class="panel-group">
         <p class="panel-sub">Typeface</p>
         <div class="tiles">
           {% for value, label, font in [('sans', 'Sans-serif', '-apple-system, Helvetica, Arial, sans-serif'), ('serif', 'Serif', 'Georgia, serif')] %}
