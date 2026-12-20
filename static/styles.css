@@ -145,14 +145,17 @@ select {
 .reader {
   font-size: 1rem;
   line-height: 1.5;
+  word-wrap: break-word;
+  -webkit-text-size-adjust: 100%;
 }
 
-.font-small .reader {
-  font-size: 0.9rem;
+.reader pre {
+  white-space: pre-wrap;
+  word-wrap: break-word;
 }
 
-.font-large .reader {
-  font-size: 1.2rem;
+.reader table {
+  max-width: 100%;
 }
 
 
@@ -191,3 +194,119 @@ select {
   color: #444444;
 }
 
+
+/* ---------- Reader toolbar ---------- */
+
+.reader-page .main {
+  margin-top: 0.5rem;
+  margin-bottom: 0;
+}
+
+.pk-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-bottom: 0.4rem;
+  margin-bottom: 0.6rem;
+  border-bottom: 1px solid #cccccc;
+}
+
+.pk-tools {
+  white-space: nowrap;
+  line-height: 0;
+}
+
+.pk-btn {
+  display: inline-block;
+  vertical-align: top;
+  box-sizing: border-box;
+  width: 2.8rem;
+  height: 2.4rem;
+  line-height: 2.2rem;
+  margin: 0 0 0 0.4rem;
+  padding: 0;
+  text-align: center;
+  font-size: 0.95rem;
+  font-family: serif;
+  background: #ffffff;
+  color: #111111;
+  border: 1px solid #111111;
+  border-radius: 0.3rem;
+}
+
+.pk-btn-big {
+  font-size: 1.25rem;
+}
+
+.pk-btn[disabled] {
+  color: #aaaaaa;
+  border-color: #aaaaaa;
+}
+
+/* ---------- Paged mode (only once reader.js has taken over) ---------- */
+
+.pk-js .reader-paged {
+  overflow: hidden;
+}
+
+.pk-js .reader-paged .pk-viewport {
+  position: relative;
+  overflow: hidden;
+  cursor: pointer;
+  -webkit-tap-highlight-color: rgba(0, 0, 0, 0);
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.pk-js .reader-paged .reader {
+  position: relative;
+  left: 0;
+}
+
+.pk-js .reader-paged .reader img {
+  width: auto !important;
+  height: auto !important;
+  max-width: 100% !important;
+  margin: 0 auto;
+  -webkit-column-break-inside: avoid;
+  break-inside: avoid;
+}
+
+.pk-js .reader-paged .reader h1,
+.pk-js .reader-paged .reader h2,
+.pk-js .reader-paged .reader h3,
+.pk-js .reader-paged .reader h4 {
+  -webkit-column-break-after: avoid;
+  break-after: avoid;
+}
+
+.pk-js .reader-paged .reader > :first-child {
+  margin-top: 0;
+}
+
+.pk-end {
+  height: 0;
+  overflow: hidden;
+}
+
+.pk-foot {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  padding-top: 0.3rem;
+  font-size: 0.8rem;
+  color: #555555;
+}
+
+.pk-title {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.pk-page {
+  flex: 0 0 auto;
+  white-space: nowrap;
+}

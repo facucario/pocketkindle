@@ -1,42 +1,43 @@
 {% extends "base.html" %}
 
-{% block title %}PocketKindle – Reader{% endblock %}
+{% block title %}PocketKindle – {{ article_title or "Reader" }}{% endblock %}
+
+{% block viewport %}<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">{% endblock %}
+
+{% block body_class %}reader-page{% if reading_mode == 'paged' %} reader-paged{% endif %}{% endblock %}
 
 {% block content %}
-  <nav class="nav">
-    <a class="link" href="{{ url_for('articles') }}">← Back to list</a>
-  </nav>
+  <div class="pk-bar" id="pk-bar">
+    <a class="link pk-back" href="{{ url_for('articles') }}">← Library</a>
+    <span class="pk-tools">
+      <button type="button" class="pk-btn" id="pk-font-dec" aria-label="Smaller text">A−</button>
+      <button type="button" class="pk-btn pk-btn-big" id="pk-font-inc" aria-label="Larger text">A+</button>
+    </span>
+  </div>
 
-  {% if article_title %}
-    <h1 class="title">{{ article_title }}</h1>
-  {% endif %}
+  <div class="pk-viewport" id="pk-viewport">
+    <article class="reader" id="reader"
+             style="font-size: {{ font_size_em }}em"
+             data-bookmark-id="{{ bookmark_id }}"
+             data-font-level="{{ font_level }}"
+             data-font-sizes="{{ font_sizes|join(',') }}">
+      {% if article_title %}
+        <h1 class="title">{{ article_title }}</h1>
+      {% endif %}
+      {% if article_meta %}
+        <p class="article-meta">{{ article_meta }}</p>
+      {% endif %}
+      {{ article_html|safe }}
+      <div class="pk-end" id="pk-end"></div>
+    </article>
+  </div>
 
-  {% if article_meta %}
-    <p class="article-meta">{{ article_meta }}</p>
-  {% endif %}
-
-  <article class="reader" id="reader">
-    {{ article_html|safe }}
-  </article>
-
-  {% if reading_mode == 'paged' and total_pages > 1 %}
-    <div class="pagination">
-      <div class="pagination-row">
-        {% if page > 1 %}
-          <a class="page-link" href="{{ url_for('read', bookmark_id=bookmark_id, title=article_title, page=page-1, source=request_source, saved=request_saved) }}">← Previous</a>
-        {% else %}
-          <span class="page-link page-link-disabled">← Previous</span>
-        {% endif %}
-
-        <span class="page-info">Page {{ page }} of {{ total_pages }}</span>
-
-        {% if page < total_pages %}
-          <a class="page-link" href="{{ url_for('read', bookmark_id=bookmark_id, title=article_title, page=page+1, source=request_source, saved=request_saved) }}">Next →</a>
-        {% else %}
-          <span class="page-link page-link-disabled">Next →</span>
-        {% endif %}
-      </div>
+  {% if reading_mode == 'paged' %}
+    <div class="pk-foot" id="pk-foot">
+      <span class="pk-title">{{ article_title }}</span>
+      <span class="pk-page" id="pk-page"></span>
     </div>
   {% endif %}
-{% endblock %}
 
+  <script src="{{ url_for('static', filename='reader.js') }}"></script>
+{% endblock %}

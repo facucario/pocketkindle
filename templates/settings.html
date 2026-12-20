@@ -7,38 +7,33 @@
   <form method="post">
     <div class="label">
       <span>Font size</span>
-      <label>
-        <input type="radio" name="font_size" value="small" {% if current_font == 'small' %}checked{% endif %}>
-        Small
-      </label>
-      <label>
-        <input type="radio" name="font_size" value="medium" {% if current_font == 'medium' %}checked{% endif %}>
-        Medium
-      </label>
-      <label>
-        <input type="radio" name="font_size" value="large" {% if current_font == 'large' %}checked{% endif %}>
-        Large
-      </label>
+      <select name="font_level">
+        {% for size in font_sizes %}
+          <option value="{{ loop.index0 }}" {% if loop.index0 == font_level %}selected{% endif %}>
+            {{ loop.index }}{% if loop.index0 == 2 %} (default){% endif %}
+          </option>
+        {% endfor %}
+      </select>
     </div>
 
     <div class="label">
       <span>Reading mode</span>
       <label>
+        <input type="radio" name="reading_mode" value="paged" {% if reading_mode == 'paged' %}checked{% endif %}>
+        Pages (tap the sides to turn)
+      </label>
+      <label>
         <input type="radio" name="reading_mode" value="scroll" {% if reading_mode == 'scroll' %}checked{% endif %}>
         Scroll (one long page)
       </label>
-      <label>
-        <input type="radio" name="reading_mode" value="paged" {% if reading_mode == 'paged' %}checked{% endif %}>
-        Paged
-      </label>
-    </div>
-
-    <div class="label">
-      <span>Lines per page (for paged mode)</span>
-      <input type="number" name="lines_per_page" min="3" max="100" value="{{ lines_per_page or 10 }}">
     </div>
 
     <button type="submit" class="button">Save</button>
   </form>
-{% endblock %}
 
+  <p class="hint">
+    You can also change the font size while reading with the A− / A+ buttons.
+    In page mode, tap the left third of the screen to go back and anywhere
+    else to go forward.
+  </p>
+{% endblock %}

@@ -35,3 +35,14 @@ A lightweight Kindle-friendly web app to read your Instapaper articles.
 
 - The app uses Instapaper's Full API and xAuth to authenticate.
 - All heavy work happens on the server; pages are simple HTML optimized for Kindle.
+
+## Reading
+
+- **Pages mode** (default): the article is laid out to fill the screen, one
+  page at a time. Tap the left third of the screen to go back and anywhere
+  else to go forward (arrow keys and swipes work too). Your page is
+  remembered per article on each device.
+- **A− / A+** in the reader toolbar change the text size; the page is
+  re-laid out and stays on the paragraph you were reading. The size is
+  also available in Settings.
+- **Scroll mode** shows the whole article on one long page.

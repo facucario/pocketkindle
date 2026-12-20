@@ -3,12 +3,19 @@ from datetime import datetime, timedelta
 from urllib.parse import urlparse
 
 from dotenv import load_dotenv
-from flask import Flask, render_template, request, redirect, url_for, session, flash
+from flask import Flask, render_template, request, redirect, url_for, session, flash, make_response
 
 from instapaper_client import InstapaperClient, InstapaperCredentials, InstapaperError
 
 
 load_dotenv()
+
+# Reader font sizes (in em, relative to the browser default). The reader's
+# A-/A+ buttons step through this list; the chosen index lives in a cookie so
+# the server can render the right size up front and the page never jumps.
+FONT_SIZES = [0.8, 0.9, 1.0, 1.1, 1.25, 1.4, 1.6, 1.8, 2.0, 2.3]
+DEFAULT_FONT_LEVEL = 2
+FONT_COOKIE = "pk_font"
 
 def create_app() -> Flask:
     app = Flask(__name__)
@@ -32,6 +39,22 @@ def create_app() -> Flask:
         if not token or not secret:
             return None
         return InstapaperCredentials(oauth_token=token, oauth_token_secret=secret)
+
+    def _font_level() -> int:
+        try:
+            level = int(request.cookies.get(FONT_COOKIE, DEFAULT_FONT_LEVEL))
+        except (TypeError, ValueError):
+            level = DEFAULT_FONT_LEVEL
+        return max(0, min(len(FONT_SIZES) - 1, level))
+
+    @app.context_processor
+    def _inject_font():
+        level = _font_level()
+        return {
+            "font_level": level,
+            "font_sizes": FONT_SIZES,
+            "font_size_em": FONT_SIZES[level],
+        }
 
     def _login_required():
         if _get_creds() is None:
@@ -130,7 +153,7 @@ def create_app() -> Flask:
             return redirect(url_for("articles"))
 
         title = request.args.get("title") or ""
-        reading_mode = session.get("reading_mode", "scroll")
+        reading_mode = session.get("reading_mode", "paged")
 
         raw_source = request.args.get("source") or ""
         raw_saved = request.args.get("saved") or ""
@@ -162,52 +185,12 @@ def create_app() -> Flask:
                 parts.append(date_label)
             article_meta = " · ".join(parts)
 
-        # Server-side pagination in paged mode: treat paragraphs as "lines"
-        # and slice according to the chosen lines_per_page setting.
-        page = 1
-        total_pages = 1
-        page_html = html
-        if reading_mode == "paged":
-            try:
-                page = int(request.args.get("page", "1"))
-            except ValueError:
-                page = 1
-            if page < 1:
-                page = 1
-
-            try:
-                lines_per_page = int(session.get("lines_per_page", 10))
-            except (TypeError, ValueError):
-                lines_per_page = 10
-            if lines_per_page < 3:
-                lines_per_page = 3
-            if lines_per_page > 100:
-                lines_per_page = 100
-
-            # Split on closing </p> tags, re-add them, and treat each
-            # paragraph as one "line" for paging purposes.
-            chunks = html.split("</p>")
-            paragraphs = [c.strip() + "</p>" for c in chunks if c.strip()]
-            if paragraphs:
-                total_pages = max(1, (len(paragraphs) + lines_per_page - 1) // lines_per_page)
-                if page > total_pages:
-                    page = total_pages
-                start = (page - 1) * lines_per_page
-                end = start + lines_per_page
-                page_html = "".join(paragraphs[start:end])
-            else:
-                page = 1
-                total_pages = 1
-                page_html = html
-
         return render_template(
             "reader.html",
             bookmark_id=bookmark_id,
-            article_html=page_html,
+            article_html=html,
             article_title=title,
             reading_mode=reading_mode,
-            page=page,
-            total_pages=total_pages,
             article_meta=article_meta,
             request_source=raw_source,
             request_saved=raw_saved,
@@ -241,34 +224,23 @@ def create_app() -> Flask:
             return maybe_redirect
 
         if request.method == "POST":
-            font_size = request.form.get("font_size", "medium")
-            if font_size not in ("small", "medium", "large"):
-                font_size = "medium"
-            session["font_size"] = font_size
-            reading_mode = request.form.get("reading_mode", "scroll")
+            reading_mode = request.form.get("reading_mode", "paged")
             if reading_mode not in ("scroll", "paged"):
-                reading_mode = "scroll"
+                reading_mode = "paged"
             session["reading_mode"] = reading_mode
             try:
-                lines_per_page = int(request.form.get("lines_per_page", "10"))
+                level = int(request.form.get("font_level", DEFAULT_FONT_LEVEL))
             except (TypeError, ValueError):
-                lines_per_page = 10
-            if lines_per_page < 3:
-                lines_per_page = 3
-            if lines_per_page > 100:
-                lines_per_page = 100
-            session["lines_per_page"] = lines_per_page
+                level = DEFAULT_FONT_LEVEL
+            level = max(0, min(len(FONT_SIZES) - 1, level))
             flash("Settings saved.")
-            return redirect(url_for("settings"))
+            resp = make_response(redirect(url_for("settings")))
+            resp.set_cookie(FONT_COOKIE, str(level), max_age=60 * 60 * 24 * 365, samesite="Lax")
+            return resp
 
-        current_font = session.get("font_size", "medium")
-        reading_mode = session.get("reading_mode", "scroll")
-        lines_per_page = session.get("lines_per_page", 10)
         return render_template(
             "settings.html",
-            current_font=current_font,
-            reading_mode=reading_mode,
-            lines_per_page=lines_per_page,
+            reading_mode=session.get("reading_mode", "paged"),
         )
 
     return app

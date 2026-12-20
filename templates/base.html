@@ -3,10 +3,10 @@
   <head>
     <meta charset="utf-8">
     <title>{% block title %}PocketKindle{% endblock %}</title>
-    <meta name="viewport" content="width=device-width, initial-scale=1">
+    {% block viewport %}<meta name="viewport" content="width=device-width, initial-scale=1">{% endblock %}
     <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
   </head>
-  <body class="page{% if session.get('font_size') == 'small' %} font-small{% elif session.get('font_size') == 'large' %} font-large{% endif %}">
+  <body class="page {% block body_class %}{% endblock %}">
     <main class="main">
       {% if request.endpoint != 'read' %}
         <header class="header">
