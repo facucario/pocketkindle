@@ -19,6 +19,7 @@
               {% if request.endpoint != 'settings' %}
                 <a class="btn btn-small" href="{{ url_for('settings') }}">Settings</a>
               {% endif %}
+              <a class="btn btn-small pk-exit pk-app-only" href="#">Exit</a>
             </nav>
           {% endif %}
         </header>
@@ -88,6 +89,53 @@
             return false;
           };
         }
+      })();
+    </script>
+    <script>
+      // Inside the Kindle app (kindle/ folder) this page sits in an iframe
+      // named "pk-app" in the app's shell page. A frame keeps its name across
+      // pages without needing cookies, which browsers may refuse in a frame.
+      // Show the Exit buttons, tell the shell each page loaded (so it can tell
+      // a working page from an error page), and ask it to close the app when
+      // Exit is tapped.
+      (function () {
+        if (window.parent === window || window.name !== 'pk-app') return;
+        document.documentElement.className += ' pk-in-app';
+        (function () {
+          function tell(what) {
+            try { window.parent.postMessage(JSON.stringify({ pk: what }), '*'); } catch (e) {}
+          }
+          tell('hello');
+
+          var links = document.getElementsByTagName('a');
+          for (var i = 0; i < links.length; i++) {
+            if ((' ' + links[i].className + ' ').indexOf(' pk-exit ') !== -1) {
+              links[i].onclick = function () { tell('exit'); return false; };
+            }
+          }
+
+          // The app has no back button, so a link to another site would
+          // strand you there. Keep those links from opening.
+          document.addEventListener('click', function (e) {
+            var el = e.target;
+            while (el && el.tagName && el.tagName.toLowerCase() !== 'a') el = el.parentNode;
+            if (!el || !el.href || !el.tagName) return;
+            if (el.hostname && el.hostname !== window.location.hostname) {
+              e.preventDefault();
+              e.stopPropagation();
+              var note = document.getElementById('pk-ext-note');
+              if (!note) {
+                note = document.createElement('div');
+                note.id = 'pk-ext-note';
+                note.className = 'flash pk-ext-note';
+                document.body.appendChild(note);
+              }
+              note.innerHTML = 'Links to other sites don\u2019t open in the app.';
+              note.style.display = 'block';
+              setTimeout(function () { note.style.display = 'none'; }, 3000);
+            }
+          }, true);
+        })();
       })();
     </script>
   </body>

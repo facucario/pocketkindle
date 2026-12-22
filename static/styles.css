@@ -983,3 +983,32 @@ input[type="password"] {
   background-color: #eeeeee !important;
   color: #000000 !important;
 }
+
+/* Kindle app: Exit buttons only show inside the app. */
+.pk-app-only {
+  display: none !important;
+}
+
+.pk-in-app .pk-app-only {
+  display: inline-block !important;
+}
+
+/* Space between Aa and Exit in the reader's toolbar. */
+#pk-bar .pk-exit {
+  margin-left: 0.4rem;
+}
+
+/* Kindle app: note shown when a link to another site is tapped. */
+.pk-ext-note {
+  position: fixed;
+  left: 1rem;
+  right: 1rem;
+  bottom: 2.5rem;
+  z-index: 50;
+  margin: 0;
+  background: #ffffff;
+}
+
+.rs-theme-dark .pk-ext-note {
+  background: #000000;
+}
