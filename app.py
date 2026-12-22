@@ -1,7 +1,10 @@
+import base64
+import hashlib
 import os
 from datetime import datetime, timedelta
 from urllib.parse import urlparse
 
+from cryptography.fernet import Fernet, InvalidToken
 from dotenv import load_dotenv
 from flask import Flask, render_template, request, redirect, url_for, session, flash, make_response
 
@@ -41,17 +44,41 @@ LIBRARY_BATCH = 50
 # How many unread bookmarks to look through when finding the next article.
 NEXT_LOOKUP_LIMIT = 500
 
+
+def _load_secret_key() -> str:
+    """The key that protects sign-ins. There is no fallback on purpose: a
+    default in public source code would let anyone forge a session."""
+    key = os.environ.get("POCKETKINDLE_SECRET_KEY", "").strip()
+    if not key or key == "dev-secret-change-me":
+        raise RuntimeError(
+            "Set POCKETKINDLE_SECRET_KEY to a long random value, "
+            "for example the output of: openssl rand -hex 32"
+        )
+    return key
+
+
+def _token_cipher(secret_key: str) -> Fernet:
+    """Encrypts the Instapaper tokens kept in the session cookie, which Flask
+    signs but doesn't encrypt."""
+    digest = hashlib.sha256(b"pocketkindle-token-encryption:" + secret_key.encode()).digest()
+    return Fernet(base64.urlsafe_b64encode(digest))
+
+
 def create_app() -> Flask:
     app = Flask(__name__)
 
     # Configuration
-    app.secret_key = os.environ.get("POCKETKINDLE_SECRET_KEY", "dev-secret-change-me")
+    app.secret_key = _load_secret_key()
+    cipher = _token_cipher(app.secret_key)
     app.permanent_session_lifetime = timedelta(days=7)
 
     # Basic security-related config for cookies
     app.config.update(
         SESSION_COOKIE_HTTPONLY=True,
         SESSION_COOKIE_SAMESITE="Lax",
+        # Only send the sign-in cookie over HTTPS. Opt out only to run the app
+        # over plain HTTP on your own network.
+        SESSION_COOKIE_SECURE=os.environ.get("POCKETKINDLE_ALLOW_HTTP") != "1",
     )
 
     def _get_client() -> InstapaperClient:
@@ -62,7 +89,16 @@ def create_app() -> Flask:
         secret = session.get("instapaper_token_secret")
         if not token or not secret:
             return None
-        return InstapaperCredentials(oauth_token=token, oauth_token_secret=secret)
+        try:
+            return InstapaperCredentials(
+                oauth_token=cipher.decrypt(token).decode(),
+                oauth_token_secret=cipher.decrypt(secret).decode(),
+            )
+        except InvalidToken:
+            # Signed in before tokens were encrypted: sign in again.
+            session.pop("instapaper_token", None)
+            session.pop("instapaper_token_secret", None)
+            return None
 
     def _font_level() -> int:
         try:
@@ -170,7 +206,7 @@ def create_app() -> Flask:
 
     @app.route("/")
     def index():
-        if "instapaper_token" in session:
+        if _get_creds() is not None:
             return redirect(url_for("articles"))
         return redirect(url_for("login"))
 
@@ -195,8 +231,8 @@ def create_app() -> Flask:
             return redirect(url_for("login"))
 
         session.permanent = True
-        session["instapaper_token"] = creds.oauth_token
-        session["instapaper_token_secret"] = creds.oauth_token_secret
+        session["instapaper_token"] = cipher.encrypt(creds.oauth_token.encode()).decode()
+        session["instapaper_token_secret"] = cipher.encrypt(creds.oauth_token_secret.encode()).decode()
         session["instapaper_username"] = username
 
         return redirect(url_for("articles"))

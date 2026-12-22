@@ -12,8 +12,14 @@ A lightweight Kindle-friendly web app to read your Instapaper articles.
    ```bash
    export INSTAPAPER_CONSUMER_KEY=your_key
    export INSTAPAPER_CONSUMER_SECRET=your_secret
-   export POCKETKINDLE_SECRET_KEY=some_random_secret
+   export POCKETKINDLE_SECRET_KEY=$(openssl rand -hex 32)
    ```
+
+   The secret key is required. Keep the same one between restarts, or everyone
+   is signed out.
+
+   Sign-in needs HTTPS. To use plain HTTP on your own network, also set
+   `POCKETKINDLE_ALLOW_HTTP=1`. Never set it on a public server.
 
 3. Install dependencies:
 

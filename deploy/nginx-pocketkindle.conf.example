@@ -1,3 +1,10 @@
+# Slow down password guessing: only sign-in attempts (POST) are counted, per IP.
+map $request_method $pocketkindle_login_key {
+    default "";
+    POST    $binary_remote_addr;
+}
+limit_req_zone $pocketkindle_login_key zone=pocketkindle_login:1m rate=5r/m;
+
 upstream pocketkindle_app {
     server 127.0.0.1:8000;
 }
@@ -6,6 +13,18 @@ server {
     listen 80;
     listen [::]:80;
     server_name your.domain.com;
+
+    location = /login {
+        limit_req zone=pocketkindle_login burst=5 nodelay;
+        limit_req_status 429;
+        proxy_pass http://pocketkindle_app;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_read_timeout 120s;
+    }
 
     location / {
         proxy_pass http://pocketkindle_app;
