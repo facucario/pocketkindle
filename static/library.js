@@ -22,6 +22,8 @@
   var batch = parseInt(pager.getAttribute('data-batch'), 10) || 1;
   var hasPrevBatch = pager.getAttribute('data-has-prev') === '1';
   var hasNextBatch = pager.getAttribute('data-has-next') === '1';
+  // Articles in the batches after this one.
+  var articlesAfter = parseInt(pager.getAttribute('data-after'), 10) || 0;
   var prevHref = prevBtn.getAttribute('href');
   var nextHref = nextBtn.getAttribute('href');
 
@@ -114,8 +116,11 @@
     setClass(pager, 'pager-idle', !canPrev && !canNext);
 
     if (offset !== null) {
+      // Later batches aren't laid out yet, so estimate their screens from
+      // how many articles fit on a screen in this one.
+      var later = Math.ceil(articlesAfter * screens.length / items.length);
       info.innerHTML = 'Page ' + (offset + screen + 1) + ' of ' +
-        (offset + screens.length) + (hasNextBatch ? '+' : '');
+        (later ? 'about ' : '') + (offset + screens.length + later);
     } else {
       info.innerHTML = 'Page ' + (screen + 1);
     }
@@ -199,8 +204,8 @@
     screen = screens.length - 1;
   } else if (match) {
     screen = parseInt(match[1], 10) - 1;
-  } else if ((document.referrer || '').indexOf('/read/') !== -1) {
-    // Back from an article via "Library": return to the screen you were on.
+  } else if (/\/(read\/|articles\/\d+\/move)/.test(document.referrer || '')) {
+    // Back from an article via "Library", or from the Move page: return to the screen you were on.
     screen = parseInt(sget('pk_lib_' + folder + '_' + batch), 10) || 0;
   }
   screen = Math.max(0, Math.min(screens.length - 1, screen || 0));

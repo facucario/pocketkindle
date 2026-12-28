@@ -60,38 +60,53 @@
              data-progress-ts="{{ progress_ts }}"
              data-progress-url="{{ url_for('save_progress', bookmark_id=bookmark_id) }}">
       {% if article_title %}
-        <h1 class="title">{{ article_title }}</h1>
+        <h1 class="title" id="pk-heading">{{ article_title }}</h1>
       {% endif %}
       {% if article_meta %}
-        <p class="article-meta">{{ article_meta }}</p>
+        <p class="article-meta" id="pk-meta">{{ article_meta|join('\n') }}</p>
       {% endif %}
       {{ article_html|safe }}
       <div class="finish" id="pk-finish">
         <p class="finish-title">End of article</p>
-        {% if folder == 'archive' %}
-          <a class="btn btn-primary btn-block" href="{{ library_url('archive') }}">Back to Archive</a>
+        {% if archived %}
+          <a class="btn btn-primary btn-block" href="{{ library_url(folder) }}">Back to {{ list_names.get(folder, 'folder') }}</a>
           <form method="post" action="{{ url_for('unarchive', bookmark_id=bookmark_id) }}">
-            <input type="hidden" name="back" value="archive">
+            <input type="hidden" name="back" value="{{ folder }}">
             <button type="submit" class="btn btn-block">Move back to Unread</button>
-          </form>
-          <form method="post" action="{{ url_for('delete', bookmark_id=bookmark_id) }}">
-            <input type="hidden" name="title" value="{{ article_title }}">
-            <input type="hidden" name="back" value="archive">
-            <input type="hidden" name="confirm" value="0">
-            <button type="submit" class="btn btn-block btn-danger" data-confirm="Tap again to delete permanently">Delete permanently</button>
           </form>
         {% else %}
           <form method="post" action="{{ url_for('archive', bookmark_id=bookmark_id) }}">
             <input type="hidden" name="title" value="{{ article_title }}">
             <input type="hidden" name="then" value="next">
+            <input type="hidden" name="at" value="{{ at }}">
+            <input type="hidden" name="back" value="{{ folder }}">
             <button type="submit" class="btn btn-primary btn-block">Archive &amp; next article</button>
           </form>
           <form method="post" action="{{ url_for('archive', bookmark_id=bookmark_id) }}">
             <input type="hidden" name="title" value="{{ article_title }}">
             <input type="hidden" name="then" value="library">
+            <input type="hidden" name="at" value="{{ at }}">
+            <input type="hidden" name="back" value="{{ folder }}">
             <button type="submit" class="btn btn-block">Archive &amp; back to library</button>
           </form>
-          <a class="btn btn-block" href="{{ url_for('next_article', bookmark_id=bookmark_id) }}">Next article, keep this one</a>
+          <a class="btn btn-block" href="{{ url_for('next_article', bookmark_id=bookmark_id, f=folder) }}">Next article, keep this one</a>
+        {% endif %}
+        <div class="finish-row">
+          {# reader.js sends this without leaving the page. #}
+          <form method="post" action="{{ url_for('like', bookmark_id=bookmark_id) }}" id="pk-like-form">
+            <input type="hidden" name="liked" value="{{ 0 if liked else 1 }}">
+            <input type="hidden" name="back" value="{{ folder }}">
+            <button type="submit" id="pk-like" class="btn btn-block{% if liked %} btn-primary{% endif %}">{{ 'Liked' if liked else 'Like' }}</button>
+          </form>
+          <a class="btn btn-block" href="{{ url_for('move', bookmark_id=bookmark_id, title=article_title, at=at, back=folder) }}">Move to folder</a>
+        </div>
+        {% if archived %}
+          <form method="post" action="{{ url_for('delete', bookmark_id=bookmark_id) }}">
+            <input type="hidden" name="title" value="{{ article_title }}">
+            <input type="hidden" name="back" value="{{ folder }}">
+            <input type="hidden" name="confirm" value="0">
+            <button type="submit" class="btn btn-block btn-danger" data-confirm="Tap again to delete permanently">Delete permanently</button>
+          </form>
         {% endif %}
       </div>
       <div class="pk-end" id="pk-end"></div>
@@ -105,5 +120,9 @@
     </div>
   {% endif %}
 
+  {% if highlights %}
+    <script type="application/json" id="pk-highlights">{{ highlights|tojson }}</script>
+    <script src="{{ url_for('static', filename='highlights.js') }}"></script>
+  {% endif %}
   <script src="{{ url_for('static', filename='reader.js') }}"></script>
 {% endblock %}

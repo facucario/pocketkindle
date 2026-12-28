@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+
+{% block title %}PocketKindle – Folders{% endblock %}
+
+{% block content %}
+  <div class="section-head">
+    {% with active = 'folders' %}{% include "_tabs.html" %}{% endwith %}
+  </div>
+
+  {% if folders %}
+    <ul class="list">
+      {% for f in folders %}
+        <li class="item">
+          <a class="item-link" href="{{ library_url(f.id) }}">
+            <span class="item-title">{{ f.title }}</span>
+            <span class="item-meta">{{ f.count or 0 }} article{{ '' if f.count == 1 else 's' }}</span>
+          </a>
+        </li>
+      {% endfor %}
+    </ul>
+  {% elif not failed %}
+    <p class="empty">No folders yet. Create one in Instapaper and it will show up here.</p>
+  {% endif %}
+{% endblock %}

@@ -7,6 +7,10 @@ A lightweight Kindle-friendly web app to read your Instapaper articles.
 1. Create an Instapaper API application and obtain:
    - `INSTAPAPER_CONSUMER_KEY`
    - `INSTAPAPER_CONSUMER_SECRET`
+   In the application's settings on Instapaper, add the address people are
+   sent back to after signing in as a callback URI. It must match exactly:
+   - `https://<your_domain>/login/callback`
+   - `http://localhost:8000/login/callback` to run it on your own computer
 2. Set environment variables:
 
    ```bash
@@ -39,7 +43,11 @@ A lightweight Kindle-friendly web app to read your Instapaper articles.
 
 ## Notes
 
-- The app uses Instapaper's Full API and xAuth to authenticate.
+- The app uses Instapaper's API v2. You sign in on Instapaper's own page. A
+  password form is there as a backup; it uses API v1, which Instapaper turns
+  off for new sign-ins on September 30, 2027.
+- Without an Instaparser key, Instapaper only provides article text to the
+  account that registered the API application.
 - All heavy work happens on the server; pages are simple HTML optimized for Kindle.
 
 ## Reading
@@ -51,6 +59,13 @@ A lightweight Kindle-friendly web app to read your Instapaper articles.
   page again to hide it. It has the way back to the library and an **Aa**
   button with text size, theme (light/dark), typeface, line spacing and
   margins. Changes apply straight away and keep your place.
+- **Article details**: author, publication date, word count and reading time
+  appear under the title, when Instapaper knows them.
+- **Likes and folders**: the library has Liked and Folders tabs. Like an
+  article or move it to a folder from its last page, or tap Move in the
+  library. New folders are created in Instapaper.
+- **Highlights**: passages you've highlighted in Instapaper are marked in
+  the article, with your notes beside them. They're view-only here.
 - **Progress** is saved to Instapaper, so you pick up where you left off on
   any device. The last page has Archive & next / Archive / Next buttons,
   and archiving can be undone.

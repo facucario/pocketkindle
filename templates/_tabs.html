@@ -1,0 +1,8 @@
+{# Library tabs. "active" is the current tab: a LISTS key or "folders". #}
+<nav class="tabs" aria-label="Library">
+  {% for key, label in [('unread', 'Unread'), ('liked', 'Liked'), ('folders', 'Folders'), ('archive', 'Archive')] %}
+    <a class="tab{% if key == active %} is-on{% endif %}"
+       href="{{ url_for('folders') if key == 'folders' else library_url(key) }}"
+       {% if key == active %}aria-current="page"{% endif %}>{{ label }}</a>
+  {% endfor %}
+</nav>

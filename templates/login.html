@@ -5,6 +5,13 @@
 {% block content %}
   <p class="intro">Read your Instapaper articles on your Kindle. Sign in with your Instapaper account to start.</p>
 
+  {% if not use_password %}
+  <a class="btn btn-primary btn-block" href="{{ url_for('login_start') }}">Sign in with Instapaper</a>
+  <p class="hint">
+    You'll sign in on Instapaper's own page and approve PocketKindle there. PocketKindle never sees your password.
+  </p>
+  <p class="hint"><a href="{{ url_for('login', password=1) }}">Page not working? Use your password instead</a></p>
+  {% else %}
   <form method="post" action="{{ url_for('login_post') }}">
     <label class="field">
       <span class="field-label">Email or username</span>
@@ -22,4 +29,6 @@
   <p class="hint">
     Your Instapaper credentials are only used to obtain an access token from Instapaper over HTTPS and are not stored.
   </p>
+  <p class="hint"><a href="{{ url_for('login') }}">Sign in on Instapaper's page instead</a></p>
+  {% endif %}
 {% endblock %}

@@ -13,7 +13,7 @@
           <a class="brand" href="{{ url_for('articles') }}">PocketKindle</a>
           {% if session.get('instapaper_token') %}
             <nav class="bar-actions">
-              {% if request.endpoint != 'articles' %}
+              {% if request.endpoint not in ('articles', 'folders') %}
                 <a class="btn btn-small" href="{{ url_for('articles') }}">Library</a>
               {% endif %}
               {% if request.endpoint != 'settings' %}
@@ -29,6 +29,8 @@
         <div class="flash flash-undo" id="pk-undo">
           <p>Archived{% if undo.title %} “{{ undo.title }}”{% endif %}.</p>
           <form method="post" action="{{ url_for('unarchive', bookmark_id=undo.bookmark_id) }}">
+            <input type="hidden" name="to" value="{{ undo.at }}">
+            <input type="hidden" name="back" value="{{ undo.back }}">
             <button type="submit" class="btn btn-small">Undo</button>
           </form>
         </div>

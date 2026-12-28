@@ -423,6 +423,43 @@
     return Math.max(0, Math.min(1, best.f));
   }
 
+  // ---------- like button ----------
+
+  // Sends the Like form in the background, so you keep your place. Without
+  // JavaScript the form still works, but returns to the library.
+  var likeForm = document.getElementById('pk-like-form');
+  if (likeForm) {
+    likeForm.onsubmit = function () {
+      var button = document.getElementById('pk-like');
+      var field = likeForm.elements.liked;
+      var liked = field.value === '1'; // the state being asked for
+      var xhr = new XMLHttpRequest();
+      xhr.open('POST', likeForm.getAttribute('action'), true);
+      xhr.setRequestHeader('Content-Type', 'application/x-www-form-urlencoded');
+      xhr.onreadystatechange = function () {
+        if (xhr.readyState !== 4) return;
+        button.disabled = false;
+        if (xhr.status !== 204) {
+          button.innerHTML = 'Try again';
+          return;
+        }
+        button.innerHTML = liked ? 'Liked' : 'Like';
+        removeClass(button, 'btn-primary');
+        if (liked) addClass(button, 'btn-primary');
+        field.value = liked ? '0' : '1';
+        // The address says whether it's liked; keep it right for reloads.
+        try {
+          var url = window.location.href.replace(/([?&])l=1(&|$)/, '$1').replace(/[?&]$/, '');
+          if (liked) url += (url.indexOf('?') === -1 ? '?' : '&') + 'l=1';
+          window.history.replaceState(null, '', url);
+        } catch (e) {}
+      };
+      button.disabled = true;
+      xhr.send('ajax=1&liked=' + field.value);
+      return false;
+    };
+  }
+
   if (!paged) {
     // Scroll mode: same idea, using how far down the page you are.
     var scrollable = function () {

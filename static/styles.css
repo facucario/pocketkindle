@@ -196,7 +196,7 @@ h1, h2, h3 {
   box-sizing: border-box;
   height: 2.2rem;
   line-height: 2rem;
-  padding: 0 1rem;
+  padding: 0 0.8rem;
   margin-left: -1px;
   font-size: 0.95rem;
   font-weight: bold;
@@ -291,7 +291,8 @@ h1, h2, h3 {
   width: 100%;
 }
 
-.item-actions form + form {
+.item-actions form + form,
+.item-actions form + .btn {
   margin-top: 0.4rem;
 }
 
@@ -299,6 +300,20 @@ h1, h2, h3 {
   padding: 2rem 0;
   text-align: center;
   color: #555555;
+}
+
+.folder-title {
+  margin-top: 0.8rem;
+}
+
+/* Move page: one button per folder. */
+.move-choice {
+  margin: 0 0 0.5rem;
+}
+
+.move-choice .btn {
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 /* ---------- Pager (library pages) ---------- */
@@ -510,6 +525,7 @@ input[type="password"] {
 }
 
 .article-meta {
+  white-space: pre-line; /* one line of text per line of details */
   margin-top: 0;
   margin-bottom: 1rem;
   font-size: 0.85rem;
@@ -534,6 +550,27 @@ input[type="password"] {
 
 .reader-page .bar {
   margin-bottom: 0.6rem;
+}
+
+/* The user's Instapaper highlights: grey, like the Kindle's own. */
+.pk-hl {
+  background: #d9d9d9;
+  color: inherit;
+}
+
+.pk-note {
+  margin: 0 0.3em;
+  padding: 0 0.35em;
+  border: 1px solid #111111;
+  border-radius: 0.2rem;
+  font-family: -apple-system, "Helvetica Neue", Helvetica, Arial, sans-serif;
+  font-size: 0.8em;
+  font-style: normal;
+  font-weight: normal;
+}
+
+.pk-missing {
+  margin-top: 2rem;
 }
 
 /* End-of-article actions. */
@@ -561,6 +598,20 @@ input[type="password"] {
 
 .finish .btn {
   margin-bottom: 0.5rem;
+}
+
+/* Like and Move, side by side. */
+.finish-row {
+  display: flex;
+}
+
+.finish-row > * {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.finish-row > * + * {
+  margin-left: 0.5rem;
 }
 
 /* ---------- Reading settings (classes on <body>) ---------- */
@@ -920,6 +971,14 @@ input[type="password"] {
 
 .rs-theme-dark .reader a {
   color: #ffffff !important;
+}
+
+.rs-theme-dark .reader .pk-hl {
+  background-color: #444444 !important;
+}
+
+.rs-theme-dark .reader .pk-note {
+  border-color: #eeeeee !important;
 }
 
 /* ...but keep the end-of-article panel looking like the rest of the app. */

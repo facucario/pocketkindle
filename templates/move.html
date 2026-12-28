@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+
+{% block title %}PocketKindle – Move article{% endblock %}
+
+{% block content %}
+  <section class="panel">
+    <h2 class="panel-title">Move to…</h2>
+    {% if title %}
+      <p class="intro"><strong>{{ title }}</strong></p>
+    {% endif %}
+    {% for key, name in places %}
+      <form method="post" action="{{ url_for('move', bookmark_id=bookmark_id) }}" class="move-choice">
+        <input type="hidden" name="to" value="{{ key }}">
+        <input type="hidden" name="name" value="{{ name }}">
+        <input type="hidden" name="back" value="{{ back }}">
+        <input type="hidden" name="page" value="{{ page }}">
+        {% if key == at %}
+          <button type="submit" class="btn btn-block" disabled>{{ name }} (it's here now)</button>
+        {% else %}
+          <button type="submit" class="btn btn-block">{{ name }}</button>
+        {% endif %}
+      </form>
+    {% endfor %}
+    {% if places|length == 1 %}
+      <p class="hint">You have no folders yet. Create one in Instapaper and it will show up here.</p>
+    {% endif %}
+  </section>
+
+  <a class="btn btn-block" href="{{ library_url(back, page) }}">Cancel</a>
+{% endblock %}

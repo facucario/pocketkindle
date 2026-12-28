@@ -1,25 +1,26 @@
 {% extends "base.html" %}
 
-{% block title %}PocketKindle – {{ folders[folder] }}{% endblock %}
+{% block title %}PocketKindle – {{ list_name }}{% endblock %}
 
 {% block content %}
   <div class="section-head">
-    <nav class="tabs" aria-label="Library">
-      {% for key, label in folders.items() %}
-        <a class="tab{% if key == folder %} is-on{% endif %}" href="{{ library_url(key) }}"
-           {% if key == folder %}aria-current="page"{% endif %}>{{ label }}</a>
-      {% endfor %}
-    </nav>
+    {% with active = folder if folder in list_names else 'folders' %}{% include "_tabs.html" %}{% endwith %}
   </div>
+
+  {% if folder not in list_names %}
+    <h2 class="section-title folder-title">{{ list_name }}</h2>
+  {% endif %}
 
   {% if bookmarks %}
     <ul class="list" id="lib-list">
       {% for b in bookmarks %}
-        {% if folder == 'archive' %}
-          {% set meta = [b.url|domain, b.time|saved_date]|select|join(' · ') %}
-        {% else %}
-          {% set meta = [b.url|domain, b.time|saved_date, b.progress|progress_label]|select|join(' · ') %}
-        {% endif %}
+        {% set meta = [
+          b.url|domain,
+          b.time|saved_date,
+          (b.progress or {}).percentage|progress_label if folder != 'archive',
+          'Liked' if b.liked and folder != 'liked',
+          'Archived' if b.archived and folder == 'liked',
+        ]|select|join(' · ') %}
         <li class="item">
           <a class="item-link" href="{{ read_url(b, folder) }}">
             <span class="item-title">{{ b.title or "(Untitled)" }}</span>
@@ -32,12 +33,12 @@
           </a>
           {% if folder == 'archive' %}
             <div class="item-action item-actions">
-              <form method="post" action="{{ url_for('unarchive', bookmark_id=b.bookmark_id) }}">
+              <form method="post" action="{{ url_for('unarchive', bookmark_id=b.id) }}">
                 <input type="hidden" name="back" value="archive">
                 <input type="hidden" name="page" value="{{ page }}">
                 <button type="submit" class="btn btn-small">Move to Unread</button>
               </form>
-              <form method="post" action="{{ url_for('delete', bookmark_id=b.bookmark_id) }}">
+              <form method="post" action="{{ url_for('delete', bookmark_id=b.id) }}">
                 <input type="hidden" name="title" value="{{ b.title }}">
                 <input type="hidden" name="back" value="archive">
                 <input type="hidden" name="page" value="{{ page }}">
@@ -45,11 +46,25 @@
                 <button type="submit" class="btn btn-small btn-danger" data-confirm="Tap again to delete">Delete</button>
               </form>
             </div>
-          {% else %}
-            <form method="post" action="{{ url_for('archive', bookmark_id=b.bookmark_id) }}" class="item-action">
-              <input type="hidden" name="title" value="{{ b.title }}">
-              <button type="submit" class="btn btn-small">Archive</button>
+          {% elif folder == 'liked' %}
+            <form method="post" action="{{ url_for('like', bookmark_id=b.id) }}" class="item-action">
+              <input type="hidden" name="liked" value="0">
+              <input type="hidden" name="title" value="{{ b.title or '' }}">
+              <input type="hidden" name="back" value="liked">
+              <input type="hidden" name="page" value="{{ page }}">
+              <button type="submit" class="btn btn-small">Unlike</button>
             </form>
+          {% else %}
+            <div class="item-action item-actions">
+              <form method="post" action="{{ url_for('archive', bookmark_id=b.id) }}">
+                <input type="hidden" name="title" value="{{ b.title or '' }}">
+                <input type="hidden" name="at" value="{{ bookmark_place(b) }}">
+                <input type="hidden" name="back" value="{{ folder }}">
+                <input type="hidden" name="page" value="{{ page }}">
+                <button type="submit" class="btn btn-small">Archive</button>
+              </form>
+              <a class="btn btn-small" href="{{ url_for('move', bookmark_id=b.id, title=b.title or '', at=bookmark_place(b), back=folder, page=page) }}">Move</a>
+            </div>
           {% endif %}
         </li>
       {% endfor %}
@@ -62,13 +77,14 @@
     #}
     <nav class="pager{% if not (has_prev or has_next) %} pager-idle{% endif %}" id="lib-pager"
          data-folder="{{ folder }}" data-batch="{{ page }}"
+         data-after="{{ [total - page * batch_size, 0]|max }}"
          data-has-prev="{{ 1 if has_prev else 0 }}" data-has-next="{{ 1 if has_next else 0 }}">
       {% if has_prev %}
         <a class="btn" id="lib-prev" href="{{ library_url(folder, page - 1) }}">← Newer</a>
       {% else %}
         <a class="btn btn-disabled" id="lib-prev">← Newer</a>
       {% endif %}
-      <span class="pager-info" id="lib-info">Page {{ page }}</span>
+      <span class="pager-info" id="lib-info">Page {{ page }} of {{ pages }}</span>
       {% if has_next %}
         <a class="btn" id="lib-next" href="{{ library_url(folder, page + 1) }}">Older →</a>
       {% else %}
@@ -78,6 +94,10 @@
     <script src="{{ url_for('static', filename='library.js') }}"></script>
   {% elif folder == 'archive' %}
     <p class="empty">Nothing archived yet. Articles you finish and archive will show up here.</p>
+  {% elif folder == 'liked' %}
+    <p class="empty">No liked articles. Tap Like at the end of an article to keep it here.</p>
+  {% elif folder != 'unread' %}
+    <p class="empty">This folder is empty.</p>
   {% else %}
     <p class="empty">No unread articles. Save something to Instapaper and it will show up here.</p>
   {% endif %}
