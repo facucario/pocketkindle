@@ -1,14 +1,22 @@
 import base64
 import hashlib
+import hmac
 import os
-from datetime import datetime, timedelta
+import secrets
+from concurrent.futures import ThreadPoolExecutor
+from datetime import datetime, timedelta, timezone
 from urllib.parse import urlparse
 
 from cryptography.fernet import Fernet, InvalidToken
 from dotenv import load_dotenv
 from flask import Flask, render_template, request, redirect, url_for, session, flash, make_response
 
-from instapaper_client import InstapaperClient, InstapaperCredentials, InstapaperError
+from instapaper_client import (
+    InstapaperAuthError,
+    InstapaperClient,
+    InstapaperCredentials,
+    InstapaperError,
+)
 
 
 load_dotenv()
@@ -28,18 +36,26 @@ READING_OPTIONS = {
     "family": ["sans", "serif"],
     "spacing": ["normal", "compact", "relaxed"],
     "margin": ["normal", "narrow", "wide"],
+    "bar": ["hidden", "fixed"],
 }
 COOKIE_MAX_AGE = 60 * 60 * 24 * 365
 
-# Library tabs: Instapaper folder id -> tab label. In Instapaper, finishing an
+# Library lists: name used in our URLs -> label. In Instapaper, finishing an
 # article means archiving it, so "Archive" is also where read articles live.
-FOLDERS = {"unread": "Unread", "archive": "Archive"}
+# The user's own folders go by their numeric id instead of a name.
+LISTS = {"unread": "Unread", "liked": "Liked", "archive": "Archive"}
+
+# The same lists -> Instapaper's name for the section.
+SECTIONS = {"unread": "home", "liked": "liked", "archive": "archive"}
 
 # How long the "Archived … Undo" banner stays before hiding itself.
 UNDO_SECONDS = 10
 
 # Articles sent to the library per request (split into screens in the browser).
 LIBRARY_BATCH = 50
+
+# Reading speed behind "12 min read".
+WORDS_PER_MINUTE = 230
 
 # How many unread bookmarks to look through when finding the next article.
 NEXT_LOOKUP_LIMIT = 500
@@ -86,19 +102,20 @@ def create_app() -> Flask:
 
     def _get_creds() -> InstapaperCredentials | None:
         token = session.get("instapaper_token")
-        secret = session.get("instapaper_token_secret")
-        if not token or not secret:
+        if not token:
             return None
         try:
-            return InstapaperCredentials(
-                oauth_token=cipher.decrypt(token).decode(),
-                oauth_token_secret=cipher.decrypt(secret).decode(),
-            )
+            return InstapaperCredentials(oauth_token=cipher.decrypt(token).decode())
         except InvalidToken:
             # Signed in before tokens were encrypted: sign in again.
             session.pop("instapaper_token", None)
-            session.pop("instapaper_token_secret", None)
             return None
+
+    @app.errorhandler(InstapaperAuthError)
+    def _sign_in_again(_exc):
+        session.clear()
+        flash("Instapaper signed you out. Please sign in again.")
+        return redirect(url_for("login"))
 
     def _font_level() -> int:
         try:
@@ -129,6 +146,7 @@ def create_app() -> Flask:
             "reading_options": options,
             "reading_classes": " ".join(f"rs-{k}-{v}" for k, v in options.items()),
             "pop_undo": _pop_undo,
+            "list_names": LISTS,
             "undo_seconds": UNDO_SECONDS,
         }
 
@@ -139,26 +157,53 @@ def create_app() -> Flask:
             return 0.0
         return max(0.0, min(1.0, progress))
 
+    @app.template_global("bookmark_place")
+    def _bookmark_place(b: dict) -> str:
+        """Where a bookmark is kept: "unread", "archive" or a folder id. (Liked
+        isn't a place: a liked bookmark is also in one of these.)"""
+        if b.get("archived"):
+            return "archive"
+        return str(b.get("folder_id") or "unread")
+
     @app.template_global("read_url")
     def _read_url(b: dict, folder: str = "unread") -> str:
         """Reader link for a bookmark, carrying what the reader page shows."""
         extra = {"f": folder} if folder != "unread" else {}
+        if b.get("liked"):
+            extra["l"] = 1
+        progress = b.get("progress") or {}
         return url_for(
             "read",
-            bookmark_id=b.get("bookmark_id"),
+            bookmark_id=b.get("id"),
             title=b.get("title") or "",
             source=b.get("url") or "",
             saved=b.get("time") or "",
-            p=b.get("progress") or "",
-            pt=b.get("progress_timestamp") or "",
+            p=progress.get("percentage") or "",
+            pt=progress.get("timestamp") or "",
+            at=_bookmark_place(b),
             **extra,
         )
 
     def _folder_arg(value: str | None) -> str:
-        return value if value in FOLDERS else "unread"
+        """A library list from a request: a LISTS name or a folder id."""
+        value = value or ""
+        is_folder_id = value.isascii() and value.isdigit()
+        return value if value in LISTS or is_folder_id else "unread"
+
+    def _page_arg(value: str | None) -> int:
+        try:
+            return max(1, int(value or 1))
+        except ValueError:
+            return 1
+
+    def _list_args(folder: str) -> dict[str, str]:
+        """How to ask Instapaper for a library list."""
+        if folder in SECTIONS:
+            return {"section": SECTIONS[folder]}
+        return {"section": "folder", "folder_id": folder}
 
     @app.template_global("library_url")
-    def _library_url(folder: str = "unread", page: int = 1) -> str:
+    def _library_url(folder: str | int = "unread", page: int = 1) -> str:
         args = {}
         if folder != "unread":
             args["folder"] = folder
@@ -192,6 +237,40 @@ def create_app() -> Flask:
         except (TypeError, ValueError, OverflowError, OSError):
             return ""
 
+    def _article_meta(article: dict, source: str, saved: str) -> list[str]:
+        """The lines under the article title, leaving out whatever isn't known:
+        who wrote it and when, then where it's from and how long it is."""
+        metadata = article.get("metadata") or {}
+        author = " ".join(((metadata.get("author") or {}).get("name") or "").split())
+        if author and not author.lower().startswith("by "):
+            author = f"By {author}"
+        published = ""
+        if metadata.get("pubtime"):
+            try:
+                # In UTC: a bare publication date is midnight UTC, which local
+                # time could turn into the day before.
+                published = datetime.fromtimestamp(
+                    int(metadata["pubtime"]), timezone.utc
+                ).strftime("%b %d, %Y")
+            except (TypeError, ValueError, OverflowError, OSError):
+                pass
+
+        try:
+            words = int(article["content"].get("words") or 0)
+        except (TypeError, ValueError):
+            words = 0
+        length = []
+        if words > 0:
+            minutes = max(1, round(words / WORDS_PER_MINUTE))
+            length = [f"{words:,} word{'' if words == 1 else 's'}", f"{minutes} min read"]
+
+        saved_on = _saved_date(saved)
+        lines = [
+            [author, published],
+            [_domain(source), *length, f"Saved {saved_on}" if saved_on else ""],
+        ]
+        return [" · ".join(p for p in line if p) for line in lines if any(line)]
+
     @app.template_filter("excerpt")
     def _excerpt(text: str | None, length: int = 140) -> str:
         text = " ".join((text or "").split())
@@ -212,30 +291,100 @@ def create_app() -> Flask:
 
     @app.route("/login", methods=["GET"])
     def login():
-        return render_template("login.html")
+        return render_template("login.html", use_password=request.args.get("password") == "1")
+
+    def _callback_url() -> str:
+        """Where Instapaper sends people back to. It has to match a callback
+        URI in the Instapaper app's settings exactly. HTTPS is assumed, since
+        sign-in needs it and the app can't see it from behind a proxy."""
+        scheme = "https" if app.config["SESSION_COOKIE_SECURE"] else "http"
+        return url_for("login_callback", _external=True, _scheme=scheme)
+
+    def _sign_in(creds: InstapaperCredentials, username: str) -> None:
+        session.permanent = True
+        session["instapaper_token"] = cipher.encrypt(creds.oauth_token.encode()).decode()
+        session["instapaper_username"] = username
+
+    @app.route("/login/instapaper", methods=["GET"])
+    def login_start():
+        """Send the user to Instapaper to approve the app."""
+        try:
+            client = _get_client()
+        except InstapaperError as exc:
+            flash(str(exc))
+            return redirect(url_for("login"))
+        # Checked on the way back, so nobody can slip someone else's sign-in
+        # into this browser.
+        session["login_state"] = secrets.token_urlsafe(32)
+        return redirect(client.authorize_url(_callback_url(), session["login_state"]))
+
+    @app.route("/login/callback", methods=["GET"])
+    def login_callback():
+        """Instapaper sends the user back here with a code, or an error."""
+        expected = session.pop("login_state", "")
+        state = request.args.get("state", "")
+        if not expected or not hmac.compare_digest(expected.encode(), state.encode()):
+            flash("That sign-in link has expired. Please try again.")
+            return redirect(url_for("login"))
+        code = request.args.get("code")
+        if not code:
+            if request.args.get("error") == "access_denied":
+                flash("Sign-in was cancelled.")
+            else:
+                flash("Instapaper sign-in failed. Please try again.")
+            return redirect(url_for("login"))
+        try:
+            creds, username = _get_client().exchange_code(code, _callback_url())
+        except InstapaperError as exc:
+            flash(str(exc))
+            return redirect(url_for("login"))
+        _sign_in(creds, username)
+        return redirect(url_for("articles"))
 
     @app.route("/login", methods=["POST"])
     def login_post():
+        """The password form: a backup until Instapaper turns it off."""
         username = request.form.get("username", "").strip()
         password = request.form.get("password", "")
 
         if not username or not password:
             flash("Please enter both username and password.")
-            return redirect(url_for("login"))
+            return redirect(url_for("login", password=1))
 
         try:
             client = InstapaperClient.from_env()
-            creds: InstapaperCredentials = client.get_access_token(username, password)
+            creds = client.get_access_token(username, password)
         except InstapaperError as exc:
             flash(str(exc))
-            return redirect(url_for("login"))
+            return redirect(url_for("login", password=1))
 
-        session.permanent = True
-        session["instapaper_token"] = cipher.encrypt(creds.oauth_token.encode()).decode()
-        session["instapaper_token_secret"] = cipher.encrypt(creds.oauth_token_secret.encode()).decode()
-        session["instapaper_username"] = username
-
+        _sign_in(creds, username)
         return redirect(url_for("articles"))
+
+    def _folder_title(creds: InstapaperCredentials, folder_id: str) -> str:
+        try:
+            for f in _get_client().list_folders(creds):
+                if str(f.get("id")) == folder_id:
+                    return f.get("title") or "Folder"
+        except InstapaperError:
+            pass  # The articles matter more than the heading.
+        return "Folder"
+
+    @app.route("/folders", methods=["GET"])
+    def folders():
+        maybe_redirect = _login_required()
+        if maybe_redirect is not None:
+            return maybe_redirect
+        creds = _get_creds()
+        assert creds is not None
+        failed = False
+        try:
+            all_folders = _get_client().list_folders(creds)
+        except InstapaperError as exc:
+            flash(str(exc))
+            all_folders = []
+            failed = True
+        return render_template("folders.html", folders=all_folders, failed=failed)
 
     @app.route("/articles", methods=["GET"])
     def articles():
@@ -244,46 +393,41 @@ def create_app() -> Flask:
             return maybe_redirect
 
         folder = _folder_arg(request.args.get("folder"))
-        try:
-            page = int(request.args.get("page", "1"))
-        except ValueError:
-            page = 1
-        if page < 1:
-            page = 1
+        page = _page_arg(request.args.get("page"))
         # The server sends a batch of articles; library.js splits it into
         # screen-sized pages so Newer/Older is always visible without
         # scrolling. "page" here counts batches.
-        page_size = LIBRARY_BATCH
-        # Fetch one extra item to know if a "More" page exists.
-        limit = min((page_size * page) + 1, 500)
-
         creds = _get_creds()
         assert creds is not None
-        client = _get_client()
         try:
-            data = client.list_bookmarks(creds, folder_id=folder, limit=limit)
+            data = _get_client().list_bookmarks(
+                creds,
+                limit=LIBRARY_BATCH,
+                offset=(page - 1) * LIBRARY_BATCH,
+                **_list_args(folder),
+            )
         except InstapaperError as exc:
             flash(str(exc))
-            data = {"user": None, "bookmarks": []}
+            data = {}
             page = 1
-            limit = page_size
 
-        bookmarks_all = data.get("bookmarks", [])
-        start = (page - 1) * page_size
-        end = start + page_size
-        bookmarks = bookmarks_all[start:end]
-        user = data.get("user")
-        has_next = len(bookmarks_all) > end
-        has_prev = page > 1
+        bookmarks = data.get("bookmarks") or []
+        total = data.get("total") or 0
+        pages = max(1, -(-total // LIBRARY_BATCH))
+        if not bookmarks and page > pages:
+            # E.g. the only article in the last batch was just archived.
+            return redirect(_library_url(folder, pages))
         return render_template(
             "articles.html",
             folder=folder,
-            folders=FOLDERS,
+            list_name=LISTS.get(folder) or _folder_title(creds, folder),
             bookmarks=bookmarks,
-            user=user,
             page=page,
-            has_next=has_next,
-            has_prev=has_prev,
+            pages=pages,
+            total=total,
+            batch_size=LIBRARY_BATCH,
+            has_next=page < pages,
+            has_prev=page > 1,
         )
 
     @app.route("/read/<int:bookmark_id>", methods=["GET"])
@@ -296,20 +440,38 @@ def create_app() -> Flask:
         assert creds is not None
         client = _get_client()
         try:
-            html = client.get_text(creds, bookmark_id)
+            # Both at once, so highlights don't make articles slower to open.
+            with ThreadPoolExecutor(max_workers=1) as pool:
+                pending_highlights = pool.submit(client.list_highlights, creds, bookmark_id)
+                article = client.get_article(creds, bookmark_id)
         except InstapaperError as exc:
             flash(str(exc))
-            return redirect(url_for("articles"))
+            return redirect(_library_url(_folder_arg(request.args.get("f"))))
+        try:
+            highlights = [
+                {
+                    "text": h["text"],
+                    "note": h.get("note") or "",
+                    "position": h.get("position") or 0,
+                }
+                for h in pending_highlights.result()
+                if h.get("text")
+            ]
+        except InstapaperError as exc:
+            # The article is still worth reading without them.
+            flash(str(exc))
+            highlights = []
 
-        title = request.args.get("title") or ""
+        title = request.args.get("title") or (article.get("metadata") or {}).get("title") or ""
         folder = _folder_arg(request.args.get("f"))
+        at = _folder_arg(request.args.get("at") or folder)
         reading_mode = session.get("reading_mode", "paged")
 
-        raw_source = request.args.get("source") or ""
-        raw_saved = request.args.get("saved") or ""
-
-        parts = [p for p in (_domain(raw_source), _saved_date(raw_saved) if raw_saved else "") if p]
-        article_meta = " · ".join(parts)
+        article_meta = _article_meta(
+            article,
+            source=request.args.get("source") or "",
+            saved=request.args.get("saved") or "",
+        )
 
         # Instapaper's saved position, so the reader can resume from it when
         # it is newer than the position saved on this device.
@@ -322,13 +484,17 @@ def create_app() -> Flask:
         return render_template(
             "reader.html",
             bookmark_id=bookmark_id,
-            article_html=html,
+            article_html=article["content"]["body"],
             article_title=title,
             reading_mode=reading_mode,
             article_meta=article_meta,
+            highlights=highlights,
             progress=progress,
             progress_ts=progress_ts,
             folder=folder,
+            at=at,
+            archived=at == "archive",
+            liked=request.args.get("l") == "1",
         )
 
     @app.route("/read/<int:bookmark_id>/progress", methods=["POST"])
@@ -343,28 +509,28 @@ def create_app() -> Flask:
             ts = None
         try:
             _get_client().update_read_progress(creds, bookmark_id, progress, ts)
+        except InstapaperAuthError:
+            return "", 401
         except InstapaperError:
             return "", 502
         return "", 204
 
-    def _bookmark_after(creds: InstapaperCredentials, bookmark_id: int) -> dict | None:
-        """The unread bookmark listed after this one (or the first, if this
-        one is no longer in the list)."""
-        data = _get_client().list_bookmarks(creds, folder_id="unread", limit=NEXT_LOOKUP_LIMIT)
-        bookmarks = data.get("bookmarks", [])
+    def _bookmark_after(creds: InstapaperCredentials, bookmark_id: int, folder: str) -> dict | None:
+        """The bookmark listed after this one in a library list (or the first,
+        if this one is no longer in it)."""
+        data = _get_client().list_bookmarks(creds, limit=NEXT_LOOKUP_LIMIT, **_list_args(folder))
+        bookmarks = data.get("bookmarks") or []
         for i, b in enumerate(bookmarks):
-            if b.get("bookmark_id") == bookmark_id:
+            if b.get("id") == bookmark_id:
                 return bookmarks[i + 1] if i + 1 < len(bookmarks) else None
-        for b in bookmarks:
-            if b.get("bookmark_id") != bookmark_id:
-                return b
-        return None
+        return bookmarks[0] if bookmarks else None
 
-    def _go_to_next(next_bookmark: dict | None):
+    def _go_to_next(next_bookmark: dict | None, folder: str):
         if next_bookmark is None:
-            flash("That was the last unread article.")
-            return redirect(url_for("articles"))
-        return redirect(_read_url(next_bookmark))
+            flash("That was the last unread article." if folder == "unread"
+                  else "That was the last article in this list.")
+            return redirect(_library_url(folder))
+        return redirect(_read_url(next_bookmark, folder))
 
     @app.route("/read/<int:bookmark_id>/next", methods=["GET"])
     def next_article(bookmark_id: int):
@@ -373,12 +539,13 @@ def create_app() -> Flask:
             return maybe_redirect
         creds = _get_creds()
         assert creds is not None
+        folder = _folder_arg(request.args.get("f"))
         try:
-            next_bookmark = _bookmark_after(creds, bookmark_id)
+            next_bookmark = _bookmark_after(creds, bookmark_id, folder)
         except InstapaperError as exc:
             flash(str(exc))
-            return redirect(url_for("articles"))
-        return _go_to_next(next_bookmark)
+            return redirect(_library_url(folder))
+        return _go_to_next(next_bookmark, folder)
 
     @app.route("/articles/<int:bookmark_id>/archive", methods=["POST"])
     def archive(bookmark_id: int):
@@ -390,28 +557,97 @@ def create_app() -> Flask:
         assert creds is not None
         client = _get_client()
         then = request.form.get("then", "library")
+        # The list it was archived from, and where the article was kept (they
+        # differ in Liked), so Undo can put it back.
+        back = _folder_arg(request.form.get("back"))
+        at = _folder_arg(request.form.get("at"))
+        library = _library_url(back, _page_arg(request.form.get("page")))
 
-        # Work out the next article before this one leaves the unread list.
+        # Work out the next article before this one leaves the list.
         next_bookmark = None
         if then == "next":
             try:
-                next_bookmark = _bookmark_after(creds, bookmark_id)
+                next_bookmark = _bookmark_after(creds, bookmark_id, back)
             except InstapaperError:
                 next_bookmark = None
 
         try:
-            client.archive(creds, bookmark_id)
+            client.move(creds, bookmark_id, "archive", "Failed to archive the article.")
         except InstapaperError as exc:
             flash(str(exc))
-            return redirect(url_for("articles"))
+            return redirect(library)
 
         session["undo"] = {
             "bookmark_id": bookmark_id,
             "title": (request.form.get("title") or "")[:120],
+            "at": at,
+            "back": back,
         }
         if then == "next":
-            return _go_to_next(next_bookmark)
-        return redirect(url_for("articles"))
+            return _go_to_next(next_bookmark, back)
+        return redirect(library)
+
+    @app.route("/articles/<int:bookmark_id>/like", methods=["POST"])
+    def like(bookmark_id: int):
+        """Like or unlike. The reader sends ajax=1 and gets a bare status."""
+        ajax = request.form.get("ajax") == "1"
+        creds = _get_creds()
+        if creds is None:
+            return ("", 401) if ajax else redirect(url_for("login"))
+        liked = request.form.get("liked") == "1"
+        try:
+            _get_client().set_liked(creds, bookmark_id, liked)
+        except InstapaperAuthError:
+            if ajax:
+                return "", 401
+            raise
+        except InstapaperError as exc:
+            if ajax:
+                return "", 502
+            flash(str(exc))
+        else:
+            if ajax:
+                return "", 204
+            title = (request.form.get("title") or "")[:120]
+            article = f"“{title}”" if title else "the article"
+            flash(f"Liked {article}." if liked else f"Removed {article} from Liked.")
+        back = _folder_arg(request.form.get("back"))
+        return redirect(_library_url(back, _page_arg(request.form.get("page"))))
+
+    @app.route("/articles/<int:bookmark_id>/move", methods=["GET", "POST"])
+    def move(bookmark_id: int):
+        """Choose a folder for an article (GET), then move it there (POST)."""
+        maybe_redirect = _login_required()
+        if maybe_redirect is not None:
+            return maybe_redirect
+        creds = _get_creds()
+        assert creds is not None
+
+        back = _folder_arg(request.values.get("back"))
+        page = _page_arg(request.values.get("page"))
+        library = _library_url(back, page)
+        try:
+            if request.method == "POST":
+                to = _folder_arg(request.form.get("to"))
+                name = (request.form.get("name") or "")[:120] or "folder"
+                _get_client().move(creds, bookmark_id, SECTIONS.get(to, to))
+                flash(f"Moved to {name}.")
+                return redirect(library)
+            all_folders = _get_client().list_folders(creds)
+        except InstapaperError as exc:
+            flash(str(exc))
+            return redirect(library)
+
+        return render_template(
+            "move.html",
+            bookmark_id=bookmark_id,
+            title=(request.args.get("title") or "")[:200],
+            at=_folder_arg(request.args.get("at")),
+            back=back,
+            page=page,
+            places=[("unread", "Unread")]
+            + [(str(f.get("id")), f.get("title") or "Folder") for f in all_folders],
+        )
 
     @app.route("/articles/<int:bookmark_id>/delete", methods=["POST"])
     def delete(bookmark_id: int):
@@ -421,10 +657,7 @@ def create_app() -> Flask:
 
         title = (request.form.get("title") or "")[:120]
         back = _folder_arg(request.form.get("back"))
-        try:
-            page = max(1, int(request.form.get("page") or 1))
-        except ValueError:
-            page = 1
+        page = _page_arg(request.form.get("page"))
 
         # Deleting can't be undone, so it needs confirming. The Delete buttons
         # ask for a second tap and then send confirm=1; without that (e.g. no
@@ -455,17 +688,18 @@ def create_app() -> Flask:
 
         creds = _get_creds()
         assert creds is not None
+        # Undo says where the article was; otherwise it goes to Unread.
+        to = _folder_arg(request.form.get("to"))
         try:
-            _get_client().unarchive(creds, bookmark_id)
-            flash("Moved back to Unread.")
+            _get_client().move(
+                creds, bookmark_id, SECTIONS.get(to, to), "Failed to move the article back."
+            )
+            flash(f"Moved back to {LISTS.get(to, 'its folder')}.")
         except InstapaperError as exc:
             flash(str(exc))
-        # From the Archive tab, stay on it (same page); otherwise go to Unread.
+        # Stay on the list this came from (same page).
         back = _folder_arg(request.form.get("back"))
-        try:
-            page = max(1, int(request.form.get("page") or 1))
-        except ValueError:
-            page = 1
+        page = _page_arg(request.form.get("page"))
         return redirect(_library_url(back, page if back != "unread" else 1))
 
     @app.route("/logout", methods=["GET"])

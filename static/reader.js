@@ -291,9 +291,12 @@
   // ---------- toolbar and Aa panel ----------
 
   var aaBtn = document.getElementById('pk-aa');
+  // "Always shown" in Settings: the bar never hides, so only the Aa panel
+  // opens and closes.
+  var barFixed = hasClass(body, 'rs-bar-fixed');
 
   function chromeVisible() {
-    return hasClass(body, 'pk-chrome-on');
+    return hasClass(body, barFixed ? 'pk-panel-open' : 'pk-chrome-on');
   }
 
   function showChrome() {
@@ -423,6 +426,43 @@
     return Math.max(0, Math.min(1, best.f));
   }
 
+  // ---------- like button ----------
+
+  // Sends the Like form in the background, so you keep your place. Without
+  // JavaScript the form still works, but returns to the library.
+  var likeForm = document.getElementById('pk-like-form');
+  if (likeForm) {
+    likeForm.onsubmit = function () {
+      var button = document.getElementById('pk-like');
+      var field = likeForm.elements.liked;
+      var liked = field.value === '1'; // the state being asked for
+      var xhr = new XMLHttpRequest();
+      xhr.open('POST', likeForm.getAttribute('action'), true);
+      xhr.setRequestHeader('Content-Type', 'application/x-www-form-urlencoded');
+      xhr.onreadystatechange = function () {
+        if (xhr.readyState !== 4) return;
+        button.disabled = false;
+        if (xhr.status !== 204) {
+          button.innerHTML = 'Try again';
+          return;
+        }
+        button.innerHTML = liked ? 'Liked' : 'Like';
+        removeClass(button, 'btn-primary');
+        if (liked) addClass(button, 'btn-primary');
+        field.value = liked ? '0' : '1';
+        // The address says whether it's liked; keep it right for reloads.
+        try {
+          var url = window.location.href.replace(/([?&])l=1(&|$)/, '$1').replace(/[?&]$/, '');
+          if (liked) url += (url.indexOf('?') === -1 ? '?' : '&') + 'l=1';
+          window.history.replaceState(null, '', url);
+        } catch (e) {}
+      };
+      button.disabled = true;
+      xhr.send('ajax=1&liked=' + field.value);
+      return false;
+    };
+  }
+
   if (!paged) {
     // Scroll mode: same idea, using how far down the page you are.
     var scrollable = function () {
@@ -451,7 +491,8 @@
   //   top strip or centre  -> show the toolbar
   //   left third           -> previous page
   //   anywhere else        -> next page
-  // While the toolbar is showing, any tap on the page just hides it.
+  // While the toolbar is showing, any tap on the page just hides it. If it's
+  // set to always show, the first zone isn't needed and turns pages too.
   viewport.onclick = function (e) {
     e = e || window.event;
     var target = e.target || e.srcElement;
@@ -462,7 +503,7 @@
     var y = (e.clientY - rect.top) / rect.height;
     var inTop = y < 0.15;
     var inCentre = x > 1 / 3 && x < 2 / 3 && y > 0.3 && y < 0.7;
-    if (inTop || inCentre) {
+    if (!barFixed && (inTop || inCentre)) {
       hideBanners();
       showChrome();
       return;
