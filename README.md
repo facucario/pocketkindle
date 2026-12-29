@@ -58,7 +58,8 @@ A lightweight Kindle-friendly web app to read your Instapaper articles.
 - **Toolbar**: tap the top of the page or its centre to show it; tap the
   page again to hide it. It has the way back to the library and an **Aa**
   button with text size, theme (light/dark), typeface, line spacing and
-  margins. Changes apply straight away and keep your place.
+  margins. Changes apply straight away and keep your place. Settings can
+  keep the toolbar in place at the top instead.
 - **Article details**: author, publication date, word count and reading time
   appear under the title, when Instapaper knows them.
 - **Likes and folders**: the library has Liked and Folders tabs. Like an

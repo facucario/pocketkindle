@@ -36,6 +36,7 @@ READING_OPTIONS = {
     "family": ["sans", "serif"],
     "spacing": ["normal", "compact", "relaxed"],
     "margin": ["normal", "narrow", "wide"],
+    "bar": ["hidden", "fixed"],
 }
 COOKIE_MAX_AGE = 60 * 60 * 24 * 365
 

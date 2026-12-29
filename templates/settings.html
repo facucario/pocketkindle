@@ -84,7 +84,7 @@
         <input type="radio" name="reading_mode" value="paged" {% if reading_mode == 'paged' %}checked{% endif %}>
         <span class="choice-box">
           <span class="choice-title">Pages</span>
-          <span class="choice-desc">Tap the left side to go back, the right to go forward, and the top or centre for the toolbar.</span>
+          <span class="choice-desc">Tap the left side to go back and the right to go forward.</span>
         </span>
       </label>
       <label class="choice">
@@ -96,10 +96,28 @@
       </label>
     </section>
 
+    <section class="panel">
+      <h2 class="panel-title">Top bar while reading</h2>
+      <label class="choice">
+        <input type="radio" name="bar" value="hidden" {% if reading_options.bar == 'hidden' %}checked{% endif %}>
+        <span class="choice-box">
+          <span class="choice-title">Hidden</span>
+          <span class="choice-desc">Tap the top or centre of the page to show it. In Scroll mode it's at the start of the article.</span>
+        </span>
+      </label>
+      <label class="choice">
+        <input type="radio" name="bar" value="fixed" {% if reading_options.bar == 'fixed' %}checked{% endif %}>
+        <span class="choice-box">
+          <span class="choice-title">Always shown</span>
+          <span class="choice-desc">It stays at the top of the screen, with a little less room for text.</span>
+        </span>
+      </label>
+    </section>
+
     <button type="submit" class="btn btn-primary btn-block">Save settings</button>
   </form>
 
-  <p class="hint">While reading, tap the top or centre of the page and then Aa to change these without leaving the article.</p>
+  <p class="hint">While reading, tap Aa in the top bar to change the text size and page style without leaving the article.</p>
 
   <section class="panel" style="margin-top: 2rem">
     <h2 class="panel-title">Account</h2>

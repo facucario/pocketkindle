@@ -291,9 +291,12 @@
   // ---------- toolbar and Aa panel ----------
 
   var aaBtn = document.getElementById('pk-aa');
+  // "Always shown" in Settings: the bar never hides, so only the Aa panel
+  // opens and closes.
+  var barFixed = hasClass(body, 'rs-bar-fixed');
 
   function chromeVisible() {
-    return hasClass(body, 'pk-chrome-on');
+    return hasClass(body, barFixed ? 'pk-panel-open' : 'pk-chrome-on');
   }
 
   function showChrome() {
@@ -488,7 +491,8 @@
   //   top strip or centre  -> show the toolbar
   //   left third           -> previous page
   //   anywhere else        -> next page
-  // While the toolbar is showing, any tap on the page just hides it.
+  // While the toolbar is showing, any tap on the page just hides it. If it's
+  // set to always show, the first zone isn't needed and turns pages too.
   viewport.onclick = function (e) {
     e = e || window.event;
     var target = e.target || e.srcElement;
@@ -499,7 +503,7 @@
     var y = (e.clientY - rect.top) / rect.height;
     var inTop = y < 0.15;
     var inCentre = x > 1 / 3 && x < 2 / 3 && y > 0.3 && y < 0.7;
-    if (inTop || inCentre) {
+    if (!barFixed && (inTop || inCentre)) {
       hideBanners();
       showChrome();
       return;
